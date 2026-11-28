@@ -34,7 +34,7 @@
 #include <utils/List.h>
 #include <utils/KeyedVector.h>
 #include <hardware/camera3.h>
-#include <camera/CameraMetadata.h>
+#include <CameraMetadata.h>
 #include "QCameraTrace.h"
 #include "QCamera3HALHeader.h"
 #include "QCamera3Channel.h"
@@ -57,6 +57,7 @@ extern "C" {
 #define CDBG_HIGH(fmt, args...) ALOGD_IF(gCamHal3LogLevel >= 1, fmt, ##args)
 
 using namespace android;
+using ::android::hardware::camera::common::helper::CameraMetadata;
 
 namespace qcamera {
 
@@ -141,7 +142,7 @@ public:
     static void convertFromRegions(cam_area_t &roi, const camera_metadata_t *settings,
                                    uint32_t tag);
     static bool resetIfNeededROI(cam_area_t* roi, const cam_crop_region_t* scalerCropRegion);
-    static void convertLandmarks(cam_face_detection_info_t face, int32_t* landmarks);
+    static void convertLandmarks(cam_face_landmarks_info_t landmark, int32_t* landmarks);
     static int32_t getScalarFormat(int32_t format);
     static int32_t getSensorSensitivity(int32_t iso_mode);
 

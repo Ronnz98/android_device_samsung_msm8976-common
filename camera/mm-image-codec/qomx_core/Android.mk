@@ -18,6 +18,8 @@ OMX_HEADER_DIR := frameworks/native/include/media/openmax
 LOCAL_C_INCLUDES := $(OMX_HEADER_DIR)
 LOCAL_C_INCLUDES += $(LOCAL_PATH)/../qexif
 
+LOCAL_HEADER_LIBRARIES := media_plugin_headers
+
 LOCAL_SRC_FILES := qomx_core.c
 
 LOCAL_MODULE           := libqomx_core

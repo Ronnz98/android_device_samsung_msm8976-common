@@ -14,10 +14,13 @@ MM_V4L2_DRIVER_LIST += msm8952
 MM_V4L2_DRIVER_LIST += msm8996
 MM_V4L2_DRIVER_LIST += msm8992
 
+CAMERA_ROOT_PATH := $(call my-dir)
+
 ifneq (,$(filter $(MM_V4L2_DRIVER_LIST),$(TARGET_BOARD_PLATFORM)))
   ifneq ($(strip $(USE_CAMERA_STUB)),true)
     ifneq ($(BUILD_TINY_ANDROID),true)
-      include $(call all-subdir-makefiles)
+      include $(CAMERA_ROOT_PATH)/mm-image-codec/Android.mk
+      include $(CAMERA_ROOT_PATH)/QCamera2/Android.mk
     endif
   endif
 endif

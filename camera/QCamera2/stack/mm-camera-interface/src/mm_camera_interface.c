@@ -1881,57 +1881,75 @@ uint8_t get_num_of_cameras()
     dev_fd = -1;
 
 
-    num_media_devices = 0;
-    while (1) {
-        uint32_t num_entities = 1U;
-        char dev_name[32];
-
-        snprintf(dev_name, sizeof(dev_name), "/dev/media%d", num_media_devices);
-        dev_fd = open(dev_name, O_RDWR | O_NONBLOCK);
-        if (dev_fd < 0) {
-            CDBG("Done discovering media devices: %s\n", strerror(errno));
-            break;
-        }
-        num_media_devices++;
-        memset(&mdev_info, 0, sizeof(mdev_info));
-        rc = ioctl(dev_fd, MEDIA_IOC_DEVICE_INFO, &mdev_info);
-        if (rc < 0) {
-            CDBG_ERROR("Error: ioctl media_dev failed: %s\n", strerror(errno));
-            close(dev_fd);
-            dev_fd = -1;
-            num_cameras = 0;
-            break;
-        }
-
-        if(strncmp(mdev_info.model, MSM_CAMERA_NAME, sizeof(mdev_info.model)) != 0) {
-            close(dev_fd);
-            dev_fd = -1;
-            continue;
-        }
-
+    int prev_cameras = 0;
+    int stable_ticks = 0;
+    for (int retry = 0; retry < 150; retry++) {
+        num_media_devices = 0;
+        num_cameras = 0;
         while (1) {
-            struct media_entity_desc entity;
-            memset(&entity, 0, sizeof(entity));
-            entity.id = num_entities++;
-            rc = ioctl(dev_fd, MEDIA_IOC_ENUM_ENTITIES, &entity);
-            if (rc < 0) {
-                CDBG("Done enumerating media entities\n");
-                rc = 0;
+            uint32_t num_entities = 1U;
+            char dev_name[32];
+
+            snprintf(dev_name, sizeof(dev_name), "/dev/media%d", num_media_devices);
+            dev_fd = open(dev_name, O_RDWR | O_NONBLOCK);
+            if (dev_fd < 0) {
+                CDBG("Done discovering media devices: %s\n", strerror(errno));
                 break;
             }
-            if(entity.type == MEDIA_ENT_T_DEVNODE_V4L && entity.group_id == QCAMERA_VNODE_GROUP_ID) {
-                strlcpy(g_cam_ctrl.video_dev_name[num_cameras],
-                     entity.name, sizeof(entity.name));
+            num_media_devices++;
+            memset(&mdev_info, 0, sizeof(mdev_info));
+            rc = ioctl(dev_fd, MEDIA_IOC_DEVICE_INFO, &mdev_info);
+            if (rc < 0) {
+                CDBG_ERROR("Error: ioctl media_dev failed: %s\n", strerror(errno));
+                close(dev_fd);
+                dev_fd = -1;
+                num_cameras = 0;
                 break;
+            }
+
+            if(strncmp(mdev_info.model, MSM_CAMERA_NAME, sizeof(mdev_info.model)) != 0) {
+                close(dev_fd);
+                dev_fd = -1;
+                continue;
+            }
+
+            while (1) {
+                struct media_entity_desc entity;
+                memset(&entity, 0, sizeof(entity));
+                entity.id = num_entities++;
+                rc = ioctl(dev_fd, MEDIA_IOC_ENUM_ENTITIES, &entity);
+                if (rc < 0) {
+                    CDBG("Done enumerating media entities\n");
+                    rc = 0;
+                    break;
+                }
+                if(entity.type == MEDIA_ENT_T_DEVNODE_V4L && entity.group_id == QCAMERA_VNODE_GROUP_ID) {
+                    strlcpy(g_cam_ctrl.video_dev_name[num_cameras],
+                         entity.name, sizeof(entity.name));
+                    break;
+                }
+            }
+
+            CDBG("%s: dev_info[id=%d,name='%s']\n",
+                __func__, (int)num_cameras, g_cam_ctrl.video_dev_name[num_cameras]);
+
+            num_cameras++;
+            close(dev_fd);
+            dev_fd = -1;
+        }
+        if (num_cameras > 0) {
+            if (num_cameras == prev_cameras) {
+                if (++stable_ticks >= 5) {
+                    ALOGI("%s: found %d cameras (stable after retry %d)\n",
+                          __func__, (int)num_cameras, retry);
+                    break;
+                }
+            } else {
+                prev_cameras = num_cameras;
+                stable_ticks = 0;
             }
         }
-
-        CDBG("%s: dev_info[id=%d,name='%s']\n",
-            __func__, (int)num_cameras, g_cam_ctrl.video_dev_name[num_cameras]);
-
-        num_cameras++;
-        close(dev_fd);
-        dev_fd = -1;
+        usleep(100000);
     }
     g_cam_ctrl.num_cam = num_cameras;
 

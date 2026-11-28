@@ -405,6 +405,7 @@ typedef struct{
     uint32_t min_stride;
     uint32_t min_scanline;
     uint8_t flash_dev_name[QCAMERA_MAX_FILEPATH_LENGTH];
+    uint8_t samsung_ext_caps[0x39c];
 } cam_capability_t;
 
 typedef enum {
@@ -608,6 +609,7 @@ typedef struct {
 
     /* if frames will not be received */
     uint8_t noFrameExpected;
+    uint32_t samsung_stream_ext[9];
 } cam_stream_info_t;
 
 /*****************************************************************************
@@ -682,6 +684,7 @@ typedef struct {
 typedef struct {
     /*CAM_CUSTOM_PARM_EXAMPLE is added to explain custom param procedure*/
     INCLUDE(CAM_CUSTOM_PARM_EXAMPLE,            int32_t,           1);
+    uint8_t samsung_custom_ext[0xfe8];
 } custom_parm_data_t;
 
 /************************************
@@ -706,7 +709,11 @@ typedef struct {
     /* common between HAL1 and HAL3 */
     INCLUDE(CAM_INTF_META_HISTOGRAM,                    cam_hist_stats_t,               1);
     INCLUDE(CAM_INTF_META_FACE_DETECTION,               cam_face_detection_data_t,      1);
+    uint8_t samsung_face_pre_landmark[0x14c];
+    INCLUDE(CAM_INTF_META_FACE_LANDMARK,                cam_face_landmarks_list_t,      1);
+    uint8_t samsung_face_post_landmark[0xdc0];
     INCLUDE(CAM_INTF_META_AUTOFOCUS_DATA,               cam_auto_focus_data_t,          1);
+    uint8_t samsung_af_ext_pad[0x44];
     INCLUDE(CAM_INTF_PARM_UPDATE_DEBUG_LEVEL,           uint32_t,                       1);
 
     /* Specific to HAl1 */
@@ -804,6 +811,7 @@ typedef struct {
     INCLUDE(CAM_INTF_PARM_DIS_ENABLE,                   int32_t,                     1);
     INCLUDE(CAM_INTF_PARM_LED_MODE,                     int32_t,                     1);
     INCLUDE(CAM_INTF_META_LED_MODE_OVERRIDE,            uint32_t,                    1);
+    uint32_t samsung_pad_3d7d4;
 
     /* dual camera specific params */
     INCLUDE(CAM_INTF_PARM_RELATED_SENSORS_CALIBRATION,  cam_related_system_calibration_data_t, 1);
@@ -822,8 +830,8 @@ typedef struct {
     INCLUDE(CAM_INTF_PARM_CONTRAST,                     int32_t,                     1);
     INCLUDE(CAM_INTF_PARM_SATURATION,                   int32_t,                     1);
     INCLUDE(CAM_INTF_PARM_BRIGHTNESS,                   int32_t,                     1);
-    INCLUDE(CAM_INTF_PARM_ISO,                          int32_t,                     1);
-    INCLUDE(CAM_INTF_PARM_EXPOSURE_TIME,                uint64_t,                    1);
+    INCLUDE(CAM_INTF_PARM_ISO,                          int32_t,                     4);
+    INCLUDE(CAM_INTF_PARM_EXPOSURE_TIME,                uint64_t,                    2);
     INCLUDE(CAM_INTF_PARM_ZOOM,                         int32_t,                     1);
     INCLUDE(CAM_INTF_PARM_ROLLOFF,                      int32_t,                     1);
     INCLUDE(CAM_INTF_PARM_MODE,                         int32_t,                     1);
@@ -865,7 +873,9 @@ typedef struct {
     INCLUDE(CAM_INTF_PARM_BURST_LED_ON_PERIOD,          uint32_t,                    1);
     INCLUDE(CAM_INTF_PARM_LONGSHOT_ENABLE,              int8_t,                      1);
     INCLUDE(CAM_INTF_PARM_TONE_MAP_MODE,                uint32_t,                    1);
-    INCLUDE(CAM_INTF_PARM_DUAL_LED_CALIBRATION,         uint32_t,                    1);
+    INCLUDE(CAM_INTF_PARM_EXT_210,                      uint32_t,                    1);
+    INCLUDE(CAM_INTF_PARM_EXT_211,                      uint8_t,                     1);
+    uint8_t samsung_pad_3dd31[0x23];
 
     /* HAL3 specific */
     INCLUDE(CAM_INTF_META_STREAM_INFO,                  cam_stream_size_info_t,      1);
@@ -905,6 +915,9 @@ typedef struct {
     INCLUDE(CAM_INTF_PARM_CAPTURE_FRAME_CONFIG,         cam_capture_frame_config_t,  1);
     INCLUDE(CAM_INTF_PARM_CUSTOM,                       custom_parm_buffer_t,        1);
     INCLUDE(CAM_INTF_PARM_FLIP,                         int32_t,                     1);
+    INCLUDE(CAM_INTF_META_SNAP_STILL_MORE,              uint32_t,                    2);
+    INCLUDE(CAM_INTF_PARM_EXT_197,                      uint32_t,                    1);
+    INCLUDE(CAM_INTF_PARM_EXT_202,                      uint32_t,                    12);
     INCLUDE(CAM_INTF_AF_STATE_TRANSITION,               uint8_t,                     1);
     INCLUDE(CAM_INTF_PARM_INSTANT_AEC,                  uint8_t,                     1);
     INCLUDE(CAM_INTF_PARM_INITIAL_EXPOSURE_INDEX,       uint32_t,                    1);
@@ -942,8 +955,19 @@ typedef struct {
     uint8_t is_statsdebug_asd_params_valid;
     cam_asd_exif_debug_t statsdebug_asd_data;
 
+    uint8_t is_statsdebug_3a_tuning_params_valid;
+    uint8_t statsdebug_3a_tuning_data[0xc81];
+
+    uint8_t is_statsdebug_hist_params_valid;
+    uint8_t statsdebug_hist_data[0x255];
+
+    uint8_t is_statsdebug_skin_bhist_params_valid;
+    uint8_t statsdebug_skin_bhist_pad[3];
+    uint8_t statsdebug_skin_bhist_data[0x670];
+
     uint8_t is_statsdebug_stats_params_valid;
     cam_stats_buffer_exif_debug_t statsdebug_stats_buffer_data;
+    uint8_t samsung_meta_tail_pad[0x0c];
 } metadata_buffer_t;
 
 typedef metadata_buffer_t parm_buffer_t;
@@ -964,6 +988,9 @@ static inline void clear_metadata_buffer(metadata_buffer_t *meta)
     meta->is_statsdebug_af_params_valid = 0;
     meta->is_statsdebug_asd_params_valid = 0;
     meta->is_statsdebug_stats_params_valid = 0;
+    meta->is_statsdebug_3a_tuning_params_valid = 0;
+    meta->is_statsdebug_hist_params_valid = 0;
+    meta->is_statsdebug_skin_bhist_params_valid = 0;
 }
 
 #ifdef  __cplusplus

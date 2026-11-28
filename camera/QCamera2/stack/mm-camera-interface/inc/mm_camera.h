@@ -33,7 +33,24 @@
 #include <cam_semaphore.h>
 
 #include "mm_camera_interface.h"
-#include <hardware/camera.h>
+#if __has_include(<hardware/camera_common.h>)
+#include <hardware/camera_common.h>
+#else
+#ifndef CAMERA_FACING_BACK
+#define CAMERA_FACING_BACK 0
+#define CAMERA_FACING_FRONT 1
+#endif
+typedef struct camera_metadata camera_metadata_t;
+typedef struct camera_info {
+    int facing;
+    int orientation;
+    uint32_t device_version;
+    const camera_metadata_t *static_camera_characteristics;
+    int resource_cost;
+    char **conflicting_devices;
+    size_t conflicting_devices_length;
+} camera_info_t;
+#endif
 #include <utils/Timers.h>
 
 /**********************************************************************************

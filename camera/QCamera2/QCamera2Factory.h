@@ -30,9 +30,9 @@
 #ifndef __QCAMERA2FACTORY_H__
 #define __QCAMERA2FACTORY_H__
 
-#include <hardware/camera.h>
-#include <system/camera.h>
+#include <hardware/camera_common.h>
 #include <hardware/camera3.h>
+#include <system/camera.h>
 
 namespace qcamera {
 
@@ -53,7 +53,6 @@ public:
     static int open_legacy(const struct hw_module_t* module,
             const char* id, uint32_t halVersion, struct hw_device_t** device);
     static int set_torch_mode(const char* camera_id, bool on);
-    bool isDualCamAvailable(int hal3Enabled);
 
 private:
     int getNumberOfCameras();
@@ -62,9 +61,8 @@ private:
     int cameraDeviceOpen(int camera_id, struct hw_device_t **hw_device);
     static int camera_device_open(const struct hw_module_t *module, const char *id,
                 struct hw_device_t **hw_device);
-    static int openLegacy(
-            int32_t cameraId, uint32_t halVersion, struct hw_device_t** hw_device);
     int setTorchMode(const char* camera_id, bool on);
+
 public:
     static struct hw_module_methods_t mModuleMethods;
 

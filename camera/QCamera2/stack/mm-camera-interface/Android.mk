@@ -11,9 +11,7 @@ MM_CAM_FILES := \
         src/mm_camera_thread.c \
         src/mm_camera_sock.c
 
-ifeq ($(strip $(TARGET_USES_ION)),true)
-    LOCAL_CFLAGS += -DUSE_ION
-endif
+LOCAL_CFLAGS += -DUSE_ION
 
 ifneq (,$(filter msm8974 msm8916 msm8226 msm8610 msm8916 apq8084 msm8084 msm8994 msm8992 msm8952 msm8996,$(TARGET_BOARD_PLATFORM)))
     LOCAL_CFLAGS += -DVENUS_PRESENT
@@ -23,10 +21,7 @@ ifneq (,$(filter msm8996,$(TARGET_BOARD_PLATFORM)))
     LOCAL_CFLAGS += -DUBWC_PRESENT
 endif
 
-LOCAL_CFLAGS += -D_ANDROID_
-LOCAL_COPY_HEADERS_TO := mm-camera-interface
-LOCAL_COPY_HEADERS += ../common/cam_intf.h
-LOCAL_COPY_HEADERS += ../common/cam_types.h
+LOCAL_CFLAGS += -D_ANDROID_ -DLEGACY_CAPABILITY
 
 LOCAL_C_INCLUDES := \
     $(LOCAL_PATH)/inc \
@@ -35,20 +30,13 @@ LOCAL_C_INCLUDES := \
 
 LOCAL_CFLAGS += -DCAMERA_ION_HEAP_ID=ION_IOMMU_HEAP_ID
 
-LOCAL_C_INCLUDES += hardware/qcom/media-caf/msm8952/mm-core/inc
-
-ifneq (1,$(filter 1,$(shell echo "$$(( $(PLATFORM_SDK_VERSION) >= 17 ))" )))
-  LOCAL_CFLAGS += -include bionic/libc/kernel/common/linux/socket.h
-  LOCAL_CFLAGS += -include bionic/libc/kernel/common/linux/un.h
-endif
-
-LOCAL_CFLAGS += -Wall -Wextra -Werror
+LOCAL_CFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter -Wno-macro-redefined
 
 LOCAL_SRC_FILES := $(MM_CAM_FILES)
 
 LOCAL_MODULE           := libmmcamera_interface
 LOCAL_SHARED_LIBRARIES := libdl libcutils liblog libutils
-LOCAL_HEADER_LIBRARIES := generated_kernel_headers
+LOCAL_HEADER_LIBRARIES := generated_kernel_headers msm8952_kernel_uapi_headers libomxcore_headers media_plugin_headers
 LOCAL_MODULE_TAGS := optional
 LOCAL_VENDOR_MODULE := true
 

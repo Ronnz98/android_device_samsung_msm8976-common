@@ -129,8 +129,11 @@ public:
     virtual int cacheOps(uint32_t index, unsigned int cmd);
     virtual int getRegFlags(uint8_t *regFlags);
     virtual int getMatchBufIndex(void *object);
+    int32_t getStaleHandleIndex(void *object);
+    int32_t getIdleBufferIndex();
     virtual void *getPtr(uint32_t index);
     int32_t markFrameNumber(uint32_t index, uint32_t frameNumber);
+    int32_t clearFrameNumber(uint32_t index);
     int32_t getFrameNumber(uint32_t index);
     void *getBufferHandle(uint32_t index);
 protected:

@@ -50,10 +50,10 @@
 #define CEILING4(X)  (((X) + 0x0003) & 0xFFFC)
 #define CEILING2(X)  (((X) + 0x0001) & 0xFFFE)
 
-#define MAX_ZOOMS_CNT 91
+#define MAX_ZOOMS_CNT 400
 #define MAX_SIZES_CNT 40
 #define MAX_EXP_BRACKETING_LENGTH 32
-#define MAX_ROI 5
+#define MAX_ROI 10
 #define MAX_STREAM_NUM_IN_BUNDLE 6
 #define MAX_NUM_STREAMS          8
 #define CHROMATIX_SIZE 60000
@@ -306,6 +306,8 @@ typedef enum {
     CAM_FORMAT_YUV_420_NV12_UBWC,
 
     CAM_FORMAT_YUV_420_NV21_VENUS,
+    CAM_FORMAT_EXT_103,
+    CAM_FORMAT_EXT_104,
 
     CAM_FORMAT_MAX
 } cam_format_t;
@@ -458,11 +460,17 @@ typedef struct{
 } cam_mp_len_offset_t;
 
 typedef struct {
+    uint32_t offset_x;
+    uint32_t offset_y;
+} cam_offset_info_t;
+
+typedef struct {
     uint32_t width_padding;
     uint32_t height_padding;
     uint32_t plane_padding;
     uint32_t min_stride;
     uint32_t min_scanline;
+    cam_offset_info_t offset_info;
 } cam_padding_info_t;
 
 typedef struct {
@@ -511,6 +519,7 @@ typedef enum {
     CAM_HFR_MODE_210FPS,
     CAM_HFR_MODE_240FPS,
     CAM_HFR_MODE_480FPS,
+    CAM_HFR_MODE_CUSTOM,
     CAM_HFR_MODE_MAX
 } cam_hfr_mode_t;
 
@@ -568,6 +577,9 @@ typedef enum {
     CAM_AEC_MODE_USER_METERING,
     CAM_AEC_MODE_SPOT_METERING_ADV,
     CAM_AEC_MODE_CENTER_WEIGHTED_ADV,
+    CAM_AEC_MODE_EXT_7,
+    CAM_AEC_MODE_EXT_8,
+    CAM_AEC_MODE_EXT_9,
     CAM_AEC_MODE_MAX
 } cam_auto_exposure_mode_type;
 
@@ -596,6 +608,8 @@ typedef enum {
     CAM_FOCUS_MODE_CONTINOUS_VIDEO,
     CAM_FOCUS_MODE_CONTINOUS_PICTURE,
     CAM_FOCUS_MODE_MANUAL,
+    CAM_FOCUS_MODE_EXT_9,
+    CAM_FOCUS_MODE_EXT_10,
     CAM_FOCUS_MODE_MAX
 } cam_focus_mode_type;
 
@@ -660,6 +674,9 @@ typedef enum {
     CAM_SCENE_MODE_FACE_PRIORITY,
     CAM_SCENE_MODE_BARCODE,
     CAM_SCENE_MODE_HDR,
+    CAM_SCENE_MODE_EXT_22,
+    CAM_SCENE_MODE_EXT_23,
+    CAM_SCENE_MODE_EXT_24,
     CAM_SCENE_MODE_MAX
 } cam_scene_mode_type;
 
@@ -676,6 +693,14 @@ typedef enum {
     CAM_EFFECT_MODE_EMBOSS,
     CAM_EFFECT_MODE_SKETCH,
     CAM_EFFECT_MODE_NEON,
+    CAM_EFFECT_MODE_BEAUTY,
+    CAM_EFFECT_MODE_EXT_13,
+    CAM_EFFECT_MODE_EXT_14,
+    CAM_EFFECT_MODE_EXT_15,
+    CAM_EFFECT_MODE_EXT_16,
+    CAM_EFFECT_MODE_EXT_17,
+    CAM_EFFECT_MODE_EXT_18,
+    CAM_EFFECT_MODE_EXT_19,
     CAM_EFFECT_MODE_MAX
 } cam_effect_mode_type;
 
@@ -880,6 +905,7 @@ typedef struct {
 typedef struct {
     uint32_t num_batch;  /*Number of frames batch requested*/
     cam_capture_settings_t configs[MAX_CAPTURE_BATCH_NUM];
+    uint8_t samsung_capture_cfg_ext[0x204];
 } cam_capture_frame_config_t;
 
 typedef struct {
@@ -949,6 +975,7 @@ typedef struct {
 typedef struct {
     uint32_t fd_mode;          /* mask of face process */
     uint32_t num_fd;
+    int32_t fd_is_video;
 } cam_fd_set_parm_t;
 
 typedef enum {
@@ -1051,23 +1078,17 @@ typedef struct {
     int32_t face_id;            /* unique id for face tracking within view unless view changes */
     int8_t score;              /* score of confidence (0, -100) */
     cam_rect_t face_boundary;  /* boundary of face detected */
+} cam_face_detection_info_t;
+
+typedef struct {
     cam_coordinate_type_t left_eye_center;  /* coordinate of center of left eye */
     cam_coordinate_type_t right_eye_center; /* coordinate of center of right eye */
     cam_coordinate_type_t mouth_center;     /* coordinate of center of mouth */
-    cam_face_detect_contour_t contour_info; /* face detection contour info */
-    uint8_t smile_degree;      /* smile degree (0, -100) */
-    uint8_t smile_confidence;  /* smile confidence (0, 100) */
-    uint8_t face_recognised;   /* if face is recognised */
-    int8_t gaze_angle;         /* -90 -45 0 45 90 for head left to rigth tilt */
-    int32_t updown_dir;        /* up down direction (-180, 179) */
-    int32_t leftright_dir;     /* left right direction (-180, 179) */
-    int32_t roll_dir;          /* roll direction (-180, 179) */
-    int8_t left_right_gaze;    /* left right gaze degree (-50, 50) */
-    int8_t top_bottom_gaze;    /* up down gaze degree (-50, 50) */
-    uint8_t blink_detected;    /* if blink is detected */
-    uint8_t left_blink;        /* left eye blink degeree (0, -100) */
-    uint8_t right_blink;       /* right eye blink degree (0, - 100) */
-} cam_face_detection_info_t;
+} cam_face_landmarks_info_t;
+
+typedef struct {
+    cam_face_landmarks_info_t face_landmarks[MAX_ROI];
+} cam_face_landmarks_list_t;
 
 typedef struct {
     uint32_t frame_id;                         /* frame index of which faces are detected */
@@ -1270,6 +1291,7 @@ typedef struct {
     uint32_t exposure_mode;
     uint32_t scenetype;
     float brightness;
+    uint8_t samsung_aec_ext[0x648];
 } cam_3a_params_t;
 
 typedef struct {
@@ -1281,6 +1303,7 @@ typedef struct {
 typedef struct {
     int32_t cct_value;
     cam_awb_gain_t rgb_gains;
+    uint8_t samsung_awb_ext[0x34];
 } cam_awb_params_t;
 
 typedef struct {
@@ -1327,6 +1350,7 @@ typedef struct {
     size_t tuning_cac_data_size;
     size_t tuning_cac_data_size2;
     size_t tuning_mod3_data_size;
+    size_t tuning_ext_data_size;
     uint8_t  data[TUNING_DATA_MAX];
 }tuning_params_t;
 
@@ -1372,6 +1396,7 @@ typedef struct {
     uint32_t num_streams;
     cam_stream_type_t type[MAX_NUM_STREAMS];
     uint32_t postprocess_mask[MAX_NUM_STREAMS];
+    uint32_t stream_sub_format[MAX_NUM_STREAMS];
     cam_buffer_info_t buffer_info;
     cam_is_type_t is_type;
     cam_hfr_mode_t hfr_mode;
@@ -1630,7 +1655,6 @@ typedef enum {
     CAM_INTF_PARM_CDS_MODE,
     CAM_INTF_PARM_TONE_MAP_MODE,
     CAM_INTF_PARM_CAPTURE_FRAME_CONFIG,
-    CAM_INTF_PARM_DUAL_LED_CALIBRATION,
 
     /* stream based parameters */
     CAM_INTF_PARM_DO_REPROCESS,
@@ -1805,11 +1829,12 @@ typedef enum {
     /* DNG file support */
     CAM_INTF_META_PROFILE_TONE_CURVE,
     CAM_INTF_META_NEUTRAL_COL_POINT,
+    CAM_INTF_META_SNAP_STILL_MORE,
 
     /* CAC */
     CAM_INTF_META_CAC_INFO,
     CAM_INTF_PARM_CAC,
-    CAM_INTF_META_IMG_HYST_INFO, /* 170 */
+    CAM_INTF_META_IMG_HYST_INFO, /* 174 */
 
     /* trigger for all modules to read the debug/log level properties */
     CAM_INTF_PARM_UPDATE_DEBUG_LEVEL,
@@ -1818,6 +1843,7 @@ typedef enum {
     CAM_INTF_META_OTP_WB_GRGB,
     /* LED override for EZTUNE */
     CAM_INTF_META_LED_MODE_OVERRIDE,
+    CAM_INTF_PARM_EXT_178,
     /* auto lens position info */
     CAM_INTF_META_FOCUS_POSITION,
     /* Manual exposure time */
@@ -1831,7 +1857,7 @@ typedef enum {
     /* Offline Data Overwrite */
     CAM_INTF_PARM_HW_DATA_OVERWRITE,
     /* IMG LIB reprocess debug section */
-    CAM_INTF_META_IMGLIB, /* cam_intf_meta_imglib_t */ /* 180 */
+    CAM_INTF_META_IMGLIB, /* cam_intf_meta_imglib_t */
     /* OEM specific parameters */
     CAM_INTF_PARM_CUSTOM,
     /* parameters added for related cameras */
@@ -1854,14 +1880,26 @@ typedef enum {
     /* FLIP mode parameter*/
     CAM_INTF_PARM_FLIP,
     /*Frame divert info from ISP*/
-    CAM_INTF_BUF_DIVERT_INFO, /* 190 */
+    CAM_INTF_BUF_DIVERT_INFO, /* 196 */
+    CAM_INTF_PARM_EXT_197,
     /*AF state change detected by AF module*/
-    CAM_INTF_AF_STATE_TRANSITION, /* 191 */
+    CAM_INTF_AF_STATE_TRANSITION,
     /* Param for enabling instant aec*/
     CAM_INTF_PARM_INSTANT_AEC,
     /* Param for updating initial exposure index value*/
     CAM_INTF_PARM_INITIAL_EXPOSURE_INDEX,
-    CAM_INTF_PARM_MAX /* 194 */
+    CAM_INTF_META_LENS_FOCUS_STATE,
+    CAM_INTF_PARM_EXT_202,
+    CAM_INTF_META_FACE_RECOG,
+    CAM_INTF_META_FACE_BLINK,
+    CAM_INTF_META_FACE_GAZE,
+    CAM_INTF_META_FACE_SMILE,
+    CAM_INTF_META_FACE_CONTOUR,
+    CAM_INTF_META_FACE_LANDMARK, /* 208 (0xd0) */
+    CAM_INTF_PARM_DUAL_LED_CALIBRATION,
+    CAM_INTF_PARM_EXT_210,
+    CAM_INTF_PARM_EXT_211,
+    CAM_INTF_PARM_MAX /* 212 (0xd4) */
 } cam_intf_parm_type_t;
 
 typedef struct {
@@ -2212,6 +2250,7 @@ typedef struct {
     cam_flash_value_t flash_value;
     cam_misc_buf_param_t misc_buf_param;
     uint32_t burst_cnt;
+    uint32_t samsung_pp_ext[7];
 } cam_pp_feature_config_t;
 
 typedef struct {

@@ -33,7 +33,7 @@
 #define __STDC_LIMIT_MACROS
 #include <cutils/properties.h>
 #include <hardware/camera3.h>
-#include <camera/CameraMetadata.h>
+#include <CameraMetadata.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <fcntl.h>
@@ -49,13 +49,8 @@
 #include "QCamera3Channel.h"
 #include "QCamera3PostProc.h"
 #include "QCamera3VendorTags.h"
-#include <cutils/properties.h>
 #include <dlfcn.h>
-
-#include <binder/Parcel.h>
-#include <binder/IServiceManager.h>
 #include <utils/RefBase.h>
-#include <QServiceUtils.h>
 
 using namespace android;
 
@@ -1489,9 +1484,13 @@ int QCamera3HardwareInterface::configureStreams(
                     GRALLOC_USAGE_HW_CAMERA_WRITE;
                 break;
             case CAMERA3_STREAM_OUTPUT:
-                /* For video encoding stream, set read/write rarely
-                 * flag so that they may be set to un-cached */
-                if (newStream->usage & GRALLOC_USAGE_HW_VIDEO_ENCODER)
+                /* For video encoding and HW-only preview streams, set
+                 * read/write rarely flags so gralloc allocates them from
+                 * system-uncached instead of flushing caches every frame. */
+                if ((newStream->usage & GRALLOC_USAGE_HW_VIDEO_ENCODER) ||
+                    (newStream->format == HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED &&
+                     !(newStream->usage &
+                       (GRALLOC_USAGE_SW_READ_OFTEN | GRALLOC_USAGE_SW_WRITE_OFTEN))))
                     newStream->usage =
                          (GRALLOC_USAGE_SW_READ_RARELY |
                          GRALLOC_USAGE_SW_WRITE_RARELY |
@@ -2005,6 +2004,13 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
                 __func__, *p_frame_number_valid, *p_frame_number);
     }
 
+    struct DeferredMetaCb {
+        Vector<camera3_notify_msg_t> notifies;
+        camera3_capture_result_t result;
+        camera3_stream_buffer_t *result_buffers;
+    };
+    List<DeferredMetaCb> deferredCbs;
+
     if ((NULL == p_frame_number_valid) || (NULL == p_frame_number) || (NULL == p_capture_time) ||
             (NULL == p_urgent_frame_number_valid) || (NULL == p_urgent_frame_number)) {
         ALOGE("%s: Invalid metadata", __func__);
@@ -2023,6 +2029,10 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
         CDBG("%s: valid urgent frame_number = %u, capture_time = %lld",
           __func__, urgent_frame_number, capture_time);
 
+        camera3_capture_result_t urgentResult;
+        bool sendUrgent = false;
+        memset(&urgentResult, 0, sizeof(camera3_capture_result_t));
+
         //Recieved an urgent Frame Number, handle it
         //using partial results
         for (List<PendingRequestInfo>::iterator i =
@@ -2038,26 +2048,32 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
 
             if (i->frame_number == urgent_frame_number &&
                      i->bUrgentReceived == 0) {
-
-                camera3_capture_result_t result;
-                memset(&result, 0, sizeof(camera3_capture_result_t));
-
                 i->partial_result_cnt++;
                 i->bUrgentReceived = 1;
                 // Extract 3A metadata
-                result.result =
+                urgentResult.result =
                     translateCbUrgentMetadataToResultMetadata(metadata);
                 // Populate metadata result
-                result.frame_number = urgent_frame_number;
-                result.num_output_buffers = 0;
-                result.output_buffers = NULL;
-                result.partial_result = i->partial_result_cnt;
-
-                mCallbackOps->process_capture_result(mCallbackOps, &result);
-                CDBG("%s: urgent frame_number = %u, capture_time = %lld",
-                     __func__, result.frame_number, capture_time);
-                free_camera_metadata((camera_metadata_t *)result.result);
+                urgentResult.frame_number = urgent_frame_number;
+                urgentResult.num_output_buffers = 0;
+                urgentResult.output_buffers = NULL;
+                urgentResult.partial_result = i->partial_result_cnt;
+                sendUrgent = true;
                 break;
+            }
+        }
+
+        if (sendUrgent) {
+            pthread_mutex_unlock(&mMutex);
+            mCallbackOps->process_capture_result(mCallbackOps, &urgentResult);
+            CDBG("%s: urgent frame_number = %u, capture_time = %lld",
+                 __func__, urgentResult.frame_number, capture_time);
+            free_camera_metadata((camera_metadata_t *)urgentResult.result);
+            pthread_mutex_lock(&mMutex);
+            if (mFlushPerf) {
+                mMetadataChannel->bufDone(metadata_buf);
+                free(metadata_buf);
+                return;
             }
         }
     }
@@ -2074,7 +2090,9 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
     // Go through the pending requests info and send shutter/results to frameworks
     for (List<PendingRequestInfo>::iterator i = mPendingRequestsList.begin();
         i != mPendingRequestsList.end() && i->frame_number <= frame_number;) {
-        camera3_capture_result_t result;
+        DeferredMetaCb cb;
+        cb.result_buffers = NULL;
+        camera3_capture_result_t &result = cb.result;
         memset(&result, 0, sizeof(camera3_capture_result_t));
 
         CDBG("%s: frame_number in the list is %u", __func__, i->frame_number);
@@ -2105,7 +2123,7 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
                            notify_msg.message.error.frame_number = i->frame_number;
                            notify_msg.message.error.error_code = CAMERA3_MSG_ERROR_BUFFER ;
                            notify_msg.message.error.error_stream = j->stream;
-                           mCallbackOps->notify(mCallbackOps, &notify_msg);
+                           cb.notifies.push_back(notify_msg);
                            CDBG("%s: End of reporting error frame#=%u, streamID=%u",
                                   __func__, i->frame_number, streamID);
                            PendingFrameDropInfo PendingFrameDrop;
@@ -2130,7 +2148,7 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
             notify_msg.message.shutter.frame_number = i->frame_number;
             notify_msg.message.shutter.timestamp = (uint64_t)capture_time -
                     (frame_number - i->frame_number) * NSEC_PER_33MSEC;
-            mCallbackOps->notify(mCallbackOps, &notify_msg);
+            cb.notifies.push_back(notify_msg);
             i->timestamp = (nsecs_t)notify_msg.message.shutter.timestamp;
             CDBG("%s: Support notification !!!! notify frame_number = %u, capture_time = %llu",
                     __func__, i->frame_number, notify_msg.message.shutter.timestamp);
@@ -2150,7 +2168,7 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
             notify_msg.type = CAMERA3_MSG_SHUTTER;
             notify_msg.message.shutter.frame_number = i->frame_number;
             notify_msg.message.shutter.timestamp = (uint64_t)capture_time;
-            mCallbackOps->notify(mCallbackOps, &notify_msg);
+            cb.notifies.push_back(notify_msg);
 
             i->timestamp = capture_time;
 
@@ -2237,17 +2255,9 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
                 }
             }
             result.output_buffers = result_buffers;
-            mCallbackOps->process_capture_result(mCallbackOps, &result);
-            CDBG("%s: meta frame_number = %u, capture_time = %lld",
-                    __func__, result.frame_number, i->timestamp);
-            free_camera_metadata((camera_metadata_t *)result.result);
-            delete[] result_buffers;
-        } else {
-            mCallbackOps->process_capture_result(mCallbackOps, &result);
-            CDBG("%s: meta frame_number = %u, capture_time = %lld",
-                        __func__, result.frame_number, i->timestamp);
-            free_camera_metadata((camera_metadata_t *)result.result);
+            cb.result_buffers = result_buffers;
         }
+        deferredCbs.push_back(cb);
         // erase the element from the list
         i = mPendingRequestsList.erase(i);
 
@@ -2262,6 +2272,22 @@ done_metadata:
         i->pipeline_depth++;
     }
     unblockRequestIfNecessary();
+
+    if (!deferredCbs.empty()) {
+        pthread_mutex_unlock(&mMutex);
+        for (List<DeferredMetaCb>::iterator it = deferredCbs.begin();
+                it != deferredCbs.end(); it++) {
+            for (size_t k = 0; k < it->notifies.size(); k++) {
+                mCallbackOps->notify(mCallbackOps, &it->notifies[k]);
+            }
+            mCallbackOps->process_capture_result(mCallbackOps, &it->result);
+            free_camera_metadata((camera_metadata_t *)it->result.result);
+            if (it->result_buffers) {
+                delete[] it->result_buffers;
+            }
+        }
+        pthread_mutex_lock(&mMutex);
+    }
 }
 
 /*===========================================================================
@@ -2355,7 +2381,11 @@ void QCamera3HardwareInterface::handleBufferWithLock(
         CDBG("%s: mPendingBuffersMap.num_buffers = %d",
             __func__, mPendingBuffersMap.num_buffers);
 
+        camera3_stream_buffer_t bufCopy = *buffer;
+        result.output_buffers = &bufCopy;
+        pthread_mutex_unlock(&mMutex);
         mCallbackOps->process_capture_result(mCallbackOps, &result);
+        pthread_mutex_lock(&mMutex);
     } else {
         if (i->input_buffer) {
             CameraMetadata settings;
@@ -2988,7 +3018,7 @@ int QCamera3HardwareInterface::processCaptureRequest(
     //Block on conditional variable
 
     mPendingRequest++;
-    while (mPendingRequest >= MIN_INFLIGHT_REQUESTS) {
+    while (mPendingRequest >= MAX_INFLIGHT_REQUESTS) {
         if (!isValidTimeout) {
             CDBG("%s: Blocking on conditional wait", __func__);
             pthread_cond_wait(&mRequestCond, &mMutex);
@@ -3001,6 +3031,9 @@ int QCamera3HardwareInterface::processCaptureRequest(
                 ALOGE("%s: Unblocked on timeout!!!!", __func__);
                 break;
             }
+        }
+        if (mFlush) {
+            break;
         }
         CDBG("%s: Unblocked", __func__);
         if (mWokenUpByDaemon) {
@@ -3907,6 +3940,7 @@ QCamera3HardwareInterface::translateFromHalMetadata(
                     size_t j = 0, k = 0;
 
                     for (size_t i = 0; i < numFaces; i++) {
+                        faceIds[i] = faceDetectionInfo->faces[i].face_id;
                         faceScores[i] = (uint8_t)faceDetectionInfo->faces[i].score;
                         // Adjust crop region from sensor output coordinate system to active
                         // array coordinate system.
@@ -3916,25 +3950,29 @@ QCamera3HardwareInterface::translateFromHalMetadata(
 
                         convertToRegions(faceDetectionInfo->faces[i].face_boundary,
                                  faceRectangles+j, -1);
-
-                         // Map the co-ordinate sensor output coordinate system to active
-                         // array coordinate system.
-                         cam_face_detection_info_t& face = faceDetectionInfo->faces[i];
-                         mCropRegionMapper.toActiveArray(face.left_eye_center.x,
-                                 face.left_eye_center.y);
-                         mCropRegionMapper.toActiveArray(face.right_eye_center.x,
-                                 face.right_eye_center.y);
-                         mCropRegionMapper.toActiveArray(face.mouth_center.x,
-                                 face.mouth_center.y);
-
-                         convertLandmarks(faceDetectionInfo->faces[i], faceLandmarks+k);
-                         j+= 4;
-                         k+= 6;
+                        j+= 4;
                     }
                     if (numFaces <= 0) {
                         memset(faceIds, 0, sizeof(int32_t) * MAX_ROI);
                         memset(faceScores, 0, sizeof(uint8_t) * MAX_ROI);
                         memset(faceRectangles, 0, sizeof(int32_t) * MAX_ROI * 4);
+                        memset(faceLandmarks, 0, sizeof(int32_t) * MAX_ROI * 6);
+                    }
+
+                    IF_META_AVAILABLE(cam_face_landmarks_list_t, landmarkList,
+                            CAM_INTF_META_FACE_LANDMARK, metadata) {
+                        for (size_t i = 0; i < numFaces; i++) {
+                            cam_face_landmarks_info_t& lmk = landmarkList->face_landmarks[i];
+                            mCropRegionMapper.toActiveArray(lmk.left_eye_center.x,
+                                    lmk.left_eye_center.y);
+                            mCropRegionMapper.toActiveArray(lmk.right_eye_center.x,
+                                    lmk.right_eye_center.y);
+                            mCropRegionMapper.toActiveArray(lmk.mouth_center.x,
+                                    lmk.mouth_center.y);
+                            convertLandmarks(lmk, faceLandmarks + k);
+                            k += 6;
+                        }
+                    } else {
                         memset(faceLandmarks, 0, sizeof(int32_t) * MAX_ROI * 6);
                     }
 
@@ -4696,7 +4734,7 @@ void QCamera3HardwareInterface::dumpMetadataToFile(tuning_params_t &meta,
                 type,
                 frameNumber);
         filePath.append(buf);
-        int file_fd = open(filePath.string(), O_RDWR | O_CREAT, 0777);
+        int file_fd = open(filePath.c_str(), O_RDWR | O_CREAT, 0777);
         if (file_fd >= 0) {
             ssize_t written_len = 0;
             meta.tuning_data_version = TUNING_DATA_VERSION;
@@ -4975,14 +5013,14 @@ bool QCamera3HardwareInterface::resetIfNeededROI(cam_area_t* roi,
  *
  *
  *==========================================================================*/
-void QCamera3HardwareInterface::convertLandmarks(cam_face_detection_info_t face, int32_t *landmarks)
+void QCamera3HardwareInterface::convertLandmarks(cam_face_landmarks_info_t landmark, int32_t *landmarks)
 {
-    landmarks[0] = (int32_t)face.left_eye_center.x;
-    landmarks[1] = (int32_t)face.left_eye_center.y;
-    landmarks[2] = (int32_t)face.right_eye_center.x;
-    landmarks[3] = (int32_t)face.right_eye_center.y;
-    landmarks[4] = (int32_t)face.mouth_center.x;
-    landmarks[5] = (int32_t)face.mouth_center.y;
+    landmarks[0] = (int32_t)landmark.left_eye_center.x;
+    landmarks[1] = (int32_t)landmark.left_eye_center.y;
+    landmarks[2] = (int32_t)landmark.right_eye_center.x;
+    landmarks[3] = (int32_t)landmark.right_eye_center.y;
+    landmarks[4] = (int32_t)landmark.mouth_center.x;
+    landmarks[5] = (int32_t)landmark.mouth_center.y;
 }
 
 #define DATA_PTR(MEM_OBJ,INDEX) MEM_OBJ->getPtr( INDEX )
@@ -5050,6 +5088,12 @@ int QCamera3HardwareInterface::initCapabilities(uint32_t cameraId)
     }
     memcpy(gCamCapability[cameraId], DATA_PTR(capabilityHeap,0),
                                         sizeof(cam_capability_t));
+    gCamCapability[cameraId]->analysis_padding_info.offset_info.offset_x = 0;
+    gCamCapability[cameraId]->analysis_padding_info.offset_info.offset_y = 0;
+    if (cameraId == 1) {
+        gCamCapability[cameraId]->padding_info.width_padding = CAM_PAD_TO_64;
+        gCamCapability[cameraId]->padding_info.height_padding = CAM_PAD_TO_64;
+    }
     rc = 0;
 
 query_failed:

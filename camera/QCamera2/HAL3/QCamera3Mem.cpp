@@ -492,9 +492,9 @@ int QCamera3HeapMemory::allocate(uint32_t count, size_t size, bool queueAll)
         if (vaddr == MAP_FAILED) {
             for (int32_t j = (int32_t)(i - 1); j >= 0; j --) {
                 munmap(mPtr[j], mMemInfo[j].size);
-                rc = NO_MEMORY;
-                break;
             }
+            rc = NO_MEMORY;
+            break;
         } else
             mPtr[i] = vaddr;
     }
@@ -752,6 +752,7 @@ int32_t QCamera3GrallocMemory::unregisterBufferLocked(size_t idx)
     mMemInfo[idx].main_ion_fd = -1;
     mBufferHandle[idx] = NULL;
     mPrivateHandle[idx] = NULL;
+    mCurrentFrameNumbers[idx] = -1;
     mBufferCount--;
 
     return NO_ERROR;
@@ -860,6 +861,19 @@ int32_t QCamera3GrallocMemory::markFrameNumber(uint32_t index, uint32_t frameNum
     return NO_ERROR;
 }
 
+int32_t QCamera3GrallocMemory::clearFrameNumber(uint32_t index)
+{
+    Mutex::Autolock lock(mLock);
+
+    if (index >= MM_CAMERA_MAX_NUM_FRAMES) {
+        ALOGE("%s: Index out of bounds", __func__);
+        return BAD_INDEX;
+    }
+
+    mCurrentFrameNumbers[index] = -1;
+    return NO_ERROR;
+}
+
 /*===========================================================================
  * FUNCTION   : getFrameNumber
  *
@@ -947,17 +961,49 @@ int QCamera3GrallocMemory::getMatchBufIndex(void *object)
 
     int index = -1;
     buffer_handle_t *key = (buffer_handle_t*) object;
-    if (!key) {
+    if (!key || !(*key)) {
         return BAD_VALUE;
     }
+    struct private_handle_t *hnd = (struct private_handle_t *)(*key);
     for (uint32_t i = 0; i < MM_CAMERA_MAX_NUM_FRAMES; i++) {
-        if (mBufferHandle[i] == key) {
+        if (mBufferHandle[i] == key && 0 != mMemInfo[i].handle &&
+                mPrivateHandle[i] == hnd &&
+                mMemInfo[i].fd == hnd->fd &&
+                mMemInfo[i].size == (size_t)hnd->size) {
             index = (int)i;
             break;
         }
     }
 
     return index;
+}
+
+int32_t QCamera3GrallocMemory::getStaleHandleIndex(void *object)
+{
+    Mutex::Autolock lock(mLock);
+
+    buffer_handle_t *key = (buffer_handle_t*) object;
+    if (!key) {
+        return -1;
+    }
+    for (uint32_t i = 0; i < MM_CAMERA_MAX_NUM_FRAMES; i++) {
+        if (mBufferHandle[i] == key && 0 != mMemInfo[i].handle) {
+            return (int32_t)i;
+        }
+    }
+    return -1;
+}
+
+int32_t QCamera3GrallocMemory::getIdleBufferIndex()
+{
+    Mutex::Autolock lock(mLock);
+
+    for (uint32_t i = 0; i < MM_CAMERA_MAX_NUM_FRAMES; i++) {
+        if (0 != mMemInfo[i].handle && mCurrentFrameNumbers[i] < 0) {
+            return (int32_t)i;
+        }
+    }
+    return -1;
 }
 
 /*===========================================================================
