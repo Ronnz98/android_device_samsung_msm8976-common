@@ -187,9 +187,6 @@ TARGET_PLATFORM_DEVICE_BASE := /devices/soc.0/
 # DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
 # TARGET_PROVIDES_KEYMASTER := true
 
-# Enable memfd - needed otherwise you get crashes like Jit thread pool  >>> system_server <<<
-TARGET_HAS_MEMFD_BACKPORT := true
-
 # Peripheral manager
 TARGET_PER_MGR_ENABLED := true
 
