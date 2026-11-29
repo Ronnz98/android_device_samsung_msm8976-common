@@ -35,6 +35,25 @@ function blob_fixup() {
     vendor/lib/libsec-ril.so|vendor/lib64/libsec-ril.so)
         "${PATCHELF}" --add-needed "libshims_rild_socket.so" "${2}"
         ;;
+    lib/hw/camera.vendor.msm8952.so)
+        # Stub out the legacy IQService (display.qservice) binder helper at 0x3aea0
+        # with 'movs r0, #0; bx lr' (00 20 70 47). Built against Android 7.0's 52-byte
+        # android::Parcel, it allocates two Parcels on the stack right below the stack
+        # canary, which overflows and triggers __stack_chk_fail on Android 13+.
+        python3 -c '
+import sys
+p = sys.argv[1]
+orig = bytes.fromhex("2de9f04f9fb0384d0df10808814640467d442d688a4603ac")
+patched = bytes.fromhex("002070479fb0384d0df10808814640467d442d688a4603ac")
+data = open(p, "rb").read()
+if patched in data:
+    sys.exit(0)
+if data.count(orig) != 1:
+    sys.stderr.write(f"Unexpected signature count ({data.count(orig)}) in {p}\n")
+    sys.exit(1)
+open(p, "wb").write(data.replace(orig, patched, 1))
+' "${2}"
+        ;;
     esac
 }
 
