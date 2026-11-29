@@ -112,7 +112,8 @@ BUILD_BROKEN_USES_BUILD_COPY_HEADERS := true
 # Camera
 USE_DEVICE_SPECIFIC_CAMERA := true
 TARGET_PROCESS_SDK_VERSION_OVERRIDE := \
-    /system/bin/cameraserver=24
+    /system/bin/cameraserver=24 \
+    /vendor/bin/hw/android.hardware.camera.provider@2.4-service=24
 TARGET_USES_MEDIA_EXTENSIONS := true
 
 # Charger
