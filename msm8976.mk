@@ -14,8 +14,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+COMMON_PATH := device/samsung/msm8976-common
 
 # inherit from the proprietary version
+$(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/product_launched_with_m.mk)
 $(call inherit-product, vendor/samsung/msm8976-common/msm8976-common-vendor.mk)
 
