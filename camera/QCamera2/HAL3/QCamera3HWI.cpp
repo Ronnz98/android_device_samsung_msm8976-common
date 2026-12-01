@@ -370,7 +370,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId,
     lib_surface_utils = NULL;
     LINK_get_surface_pixel_alignment = NULL;
     mSurfaceStridePadding = CAM_PAD_TO_32;
-    lib_surface_utils = dlopen("libadreno_utils.so", RTLD_NOW);
+    lib_surface_utils = dlopen("libadreno_utils.so", RTLD_NOW | RTLD_NODELETE);
     if (lib_surface_utils) {
         *(void **)&LINK_get_surface_pixel_alignment =
                 dlsym(lib_surface_utils, "get_gpu_pixel_alignment");
