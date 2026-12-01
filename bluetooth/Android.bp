@@ -1,0 +1,14 @@
+cc_binary {
+    name: "bt_bdaddr_loader",
+    vendor: true,
+    srcs: ["bt_bdaddr_loader.cpp"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}
