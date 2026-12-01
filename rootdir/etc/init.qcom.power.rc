@@ -1,3 +1,8 @@
+on early-init
+    # Boost both clusters during boot; enable-low-power restores schedutil on dev.bootcomplete=1
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor "performance"
+    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor "performance"
+
 on boot
     # add a cpuset for the camera daemon
     # we want all the little cores for camera
@@ -15,10 +20,14 @@ on boot
     write /dev/cpuset/background/cpus 0
     write /dev/cpuset/system-background/cpus 0-2
     write /dev/cpuset/top-app/cpus 0-7
-    write /dev/cpuset/camera-daemon/cpus 0-3
+    write /dev/cpuset/camera-daemon/cpus 0-7
 
     # Enable sched boost
     write /proc/sys/kernel/sched_boost 1
+
+    # Set sane schedutil rate limit and RT uclamp early during boot
+    write /sys/devices/system/cpu/cpufreq/schedutil/rate_limit_us 10000
+    write /proc/sys/kernel/sched_util_clamp_min_rt_default 0
 
 on enable-low-power
     # HMP scheduler (big.Little cluster related) settings
@@ -52,31 +61,20 @@ on enable-low-power
     write /sys/devices/soc.0/qcom,bcl.55/hotplug_soc_mask 0
     write /sys/devices/soc.0/qcom,bcl.55/mode "enable"
 
+    # Avoid 270us schedutil thrashing and RT-IRQ max-freq spikes (e.g. lsm6dsx)
+    write /sys/devices/system/cpu/cpufreq/schedutil/rate_limit_us 10000
+    write /proc/sys/kernel/sched_util_clamp_min_rt_default 0
+
     # Enable governor for power cluster
     write /sys/devices/system/cpu/cpu0/online 1
-    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor "interactive"
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/go_hispeed_load 80
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/timer_rate 20000
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/io_is_busy 0
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/min_sample_time 40000
-    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq 691200
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/above_hispeed_delay 59000
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/hispeed_freq 1305600
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/target_loads "1 691200:80"
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor "schedutil"
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq 400000
 
     # Enable governor for perf cluster
     write /sys/devices/system/cpu/cpu4/online 1
-    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor "interactive"
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/go_hispeed_load 85
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/timer_rate 20000
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/io_is_busy 0
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/min_sample_time 40000
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/sampling_down_factor 40000
-    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq 883200
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/max_freq_hysteresis 60000
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/hispeed_freq 1382400
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/above_hispeed_delay "19000 1382400:39000"
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/target_loads "85 1382400:90 1747200:80"
+    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor "schedutil"
+    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq 400000
+    write /sys/devices/system/cpu/cpufreq/schedutil/rate_limit_us 10000
 
     # HMP Task packing settings for 8976
     write /proc/sys/kernel/sched_small_task 30
@@ -198,3 +196,7 @@ on property:dev.bootcomplete=1
     trigger enable-low-power
 
     setprop sys.io.scheduler "bfq"
+    setprop vendor.powerhal.init 1
+
+on property:sys.boot_completed=1
+    setprop vendor.powerhal.init 1
