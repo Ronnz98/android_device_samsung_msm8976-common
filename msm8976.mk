@@ -160,6 +160,16 @@ PRODUCT_PROPERTY_OVERRIDES += \
     vendor.gralloc.disable_ubwc=1 \
     vendor.gralloc.enable_snapalloc=0
 
+# Fingerprint
+PRODUCT_PACKAGES += \
+    android.hardware.biometrics.fingerprint-service.samsung
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.fingerprint.type=home \
+    ro.vendor.fingerprint.uses_percentage_samples=true \
+    ro.vendor.fingerprint.cancel_on_enroll_completion=true \
+    ro.vendor.fingerprint.max_enrollments=4
+
 # For android_filesystem_config.h
 PRODUCT_PACKAGES += \
     fs_config_files
