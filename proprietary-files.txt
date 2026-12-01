@@ -52,25 +52,20 @@ vendor/lib/soundfx/libqcvirt.so
 # Bluetooth
 # aptX - from marlin - OPM1.171019.011
 vendor/bin/wcnss_filter|3dbb01689448cbfa8a90274fa18140aa460c1d66
-etc/firmware/btfw32.tlv
-etc/firmware/btnv32.bin
+etc/firmware/btfw32.tlv:vendor/firmware/btfw32.tlv
+etc/firmware/btnv32.bin:vendor/firmware/btnv32.bin
 lib64/libaptX_encoder.so|0cebad28afcf29f931bdc2d24fce2730dc882ecf
 lib/libaptX_encoder.so|984739a0bc968e18f75ced205733fe3f51c2d4f0
 
 # Camera
 bin/mm-qcamera-daemon:vendor/bin/mm-qcamera-daemon
-etc/camera/msm8976_camera_tabs2.xml
-etc/camera/s5k4h5yc_dw9807_chromatix.xml
-etc/camera/s5k6b2yx_chromatix.xml
-etc/P08QL_s5k4h5yc_module_info.xml
-etc/Q08QL_s5k4h5yc_module_info.xml
-lib/hw/camera.msm8952.so:lib/hw/camera.vendor.msm8952.so
-lib/libalawb_algo.so
-lib/libmmcamera_interface.so
-lib/libmmjpeg_interface.so
-lib/libmm-qcamera.so
-lib/libsblcv.so
-lib/libqomx_core.so
+etc/camera/msm8976_camera_tabs2.xml:vendor/etc/camera/msm8976_camera_tabs2.xml
+etc/camera/s5k4h5yc_dw9807_chromatix.xml:vendor/etc/camera/s5k4h5yc_dw9807_chromatix.xml
+etc/camera/s5k6b2yx_chromatix.xml:vendor/etc/camera/s5k6b2yx_chromatix.xml
+etc/P08QL_s5k4h5yc_module_info.xml:vendor/etc/P08QL_s5k4h5yc_module_info.xml
+etc/Q08QL_s5k4h5yc_module_info.xml:vendor/etc/Q08QL_s5k4h5yc_module_info.xml
+lib/libalawb_algo.so:vendor/lib/libalawb_algo.so
+lib/libsblcv.so:vendor/lib/libsblcv.so
 vendor/lib/libflash_pmic.so
 vendor/lib/libjpegdhw.so
 vendor/lib/libjpegdmahw.so
@@ -229,17 +224,17 @@ vendor/lib/libchromatix_s5k6b2yx_zsl_preview_lc898122.so
 vendor/lib/libchromatix_s5k6b2yx_zsl_video_lc898122.so
 
 # Camera firmware
-etc/firmware/cpp_firmware_v1_10_0.fw
-etc/firmware/cpp_firmware_v1_1_1.fw
-etc/firmware/cpp_firmware_v1_1_6.fw
-etc/firmware/cpp_firmware_v1_2_0.fw
-etc/firmware/cpp_firmware_v1_4_0.fw
-etc/firmware/cpp_firmware_v1_5_0.fw
-etc/firmware/cpp_firmware_v1_6_0.fw
-etc/firmware/cpp_firmware_v1_8_0.fw
-etc/firmware/ois_SE_BU24219.bin
-etc/firmware/ois_SP_BU24219.bin
-etc/firmware/ois_VE_BU24219.bin
+etc/firmware/cpp_firmware_v1_10_0.fw:vendor/firmware/cpp_firmware_v1_10_0.fw
+etc/firmware/cpp_firmware_v1_1_1.fw:vendor/firmware/cpp_firmware_v1_1_1.fw
+etc/firmware/cpp_firmware_v1_1_6.fw:vendor/firmware/cpp_firmware_v1_1_6.fw
+etc/firmware/cpp_firmware_v1_2_0.fw:vendor/firmware/cpp_firmware_v1_2_0.fw
+etc/firmware/cpp_firmware_v1_4_0.fw:vendor/firmware/cpp_firmware_v1_4_0.fw
+etc/firmware/cpp_firmware_v1_5_0.fw:vendor/firmware/cpp_firmware_v1_5_0.fw
+etc/firmware/cpp_firmware_v1_6_0.fw:vendor/firmware/cpp_firmware_v1_6_0.fw
+etc/firmware/cpp_firmware_v1_8_0.fw:vendor/firmware/cpp_firmware_v1_8_0.fw
+etc/firmware/ois_SE_BU24219.bin:vendor/firmware/ois_SE_BU24219.bin
+etc/firmware/ois_SP_BU24219.bin:vendor/firmware/ois_SP_BU24219.bin
+etc/firmware/ois_VE_BU24219.bin:vendor/firmware/ois_VE_BU24219.bin
 
 # DRM
 bin/qseecomd:vendor/bin/qseecomd
@@ -259,14 +254,14 @@ vendor/lib64/libStDrvInt.so
 vendor/lib/libQSEEComAPI.so
 
 # FingerPrint
-lib64/libbauthserver.so
-lib64/libbauthtzcommon.so
-lib64/libegis_fp_normal_sensor_test.so
-lib64/libsynaFpSensorTestNwd.so
-lib/libbauthserver.so
-lib/libbauthtzcommon.so
-lib/libegis_fp_normal_sensor_test.so
-lib/libsynaFpSensorTestNwd.so
+lib64/libbauthserver.so:vendor/lib64/libbauthserver.so
+lib64/libbauthtzcommon.so:vendor/lib64/libbauthtzcommon.so
+lib64/libegis_fp_normal_sensor_test.so:vendor/lib64/libegis_fp_normal_sensor_test.so
+lib64/libsynaFpSensorTestNwd.so:vendor/lib64/libsynaFpSensorTestNwd.so
+lib/libbauthserver.so:vendor/lib/libbauthserver.so
+lib/libbauthtzcommon.so:vendor/lib/libbauthtzcommon.so
+lib/libegis_fp_normal_sensor_test.so:vendor/lib/libegis_fp_normal_sensor_test.so
+lib/libsynaFpSensorTestNwd.so:vendor/lib/libsynaFpSensorTestNwd.so
 
 # Gatekeeper
 vendor/lib64/hw/gatekeeper.msm8952.so
@@ -280,12 +275,12 @@ etc/permissions/com.qti.location.sdk.xml
 etc/permissions/izat.xt.srv.xml
 framework/com.qti.location.sdk.jar
 framework/izat.xt.srv.jar
-lib64/hw/gps.default.so
-lib64/libgps.utils.so
--lib64/libloc_api_v02.so
-lib64/libloc_core.so
-lib64/libloc_ds_api.so
-lib64/libloc_eng.so
+lib64/hw/gps.default.so:vendor/lib64/hw/gps.default.so
+lib64/libgps.utils.so:vendor/lib64/libgps.utils.so
+-lib64/libloc_api_v02.so:vendor/lib64/libloc_api_v02.so
+lib64/libloc_core.so:vendor/lib64/libloc_core.so
+lib64/libloc_ds_api.so:vendor/lib64/libloc_ds_api.so
+lib64/libloc_eng.so:vendor/lib64/libloc_eng.so
 vendor/lib64/hw/flp.default.so
 vendor/lib64/libalarmservice_jni.so
 vendor/lib64/libasn1cper.so
@@ -362,15 +357,15 @@ vendor/lib/libsd_sdk_display.so|765389b3c765424da4a875a8af278f0f6a41813f
 vendor/lib/libscale.so|8da4748bd2eb4c899bcc64b521f4b03a5d743555
 
 # Graphics firmware
-etc/firmware/a530_pfp.fw
-etc/firmware/a530_pm4.fw
+etc/firmware/a530_pfp.fw:vendor/firmware/a530_pfp.fw
+etc/firmware/a530_pm4.fw:vendor/firmware/a530_pm4.fw
 
 # Keystore
 vendor/lib64/hw/keystore.msm8952.so
 
 # Media
-lib/libOmxVpp.so
-lib/libvpplibrary.so
+lib/libOmxVpp.so:vendor/lib/libOmxVpp.so
+lib/libvpplibrary.so:vendor/lib/libvpplibrary.so
 vendor/lib/libI420colorconvert.so
 vendor/lib/libmm-color-convertor.so
 vendor/lib/libmmsw_detail_enhancement.so
@@ -451,10 +446,32 @@ vendor/lib/libthermalclient.so
 vendor/lib/mediadrm/libwvdrmengine.so|66ba66d047044f92eb0eada1faf6a5799ded90ab
 
 # WiFi Firmware
-etc/firmware/bdwlan30.bin
-etc/firmware/bdwlan30_R01.bin
-etc/firmware/otp30.bin
-etc/firmware/qwlan30.bin
-etc/firmware/utf30.bin
-etc/firmware/utfbd30.bin
-etc/firmware/utfbd30_R01.bin
+etc/firmware/bdwlan30.bin:vendor/firmware/bdwlan30.bin
+etc/firmware/bdwlan30_R01.bin:vendor/firmware/bdwlan30_R01.bin
+etc/firmware/otp30.bin:vendor/firmware/otp30.bin
+etc/firmware/qwlan30.bin:vendor/firmware/qwlan30.bin
+etc/firmware/utf30.bin:vendor/firmware/utf30.bin
+etc/firmware/utfbd30.bin:vendor/firmware/utfbd30.bin
+etc/firmware/utfbd30_R01.bin:vendor/firmware/utfbd30_R01.bin
+
+# Mainline linux-firmware (ath10k QCA6174, hci_qca BT, qcom-venus 1.8)
+vendor/firmware/ath10k/QCA6174/hw3.0/board-2.bin
+vendor/firmware/ath10k/QCA6174/hw3.0/board.bin
+vendor/firmware/ath10k/QCA6174/hw3.0/firmware-6.bin
+vendor/firmware/ath10k/QCA6174/hw3.0/firmware-sdio-6.bin
+vendor/firmware/qca/nvm_00130300.bin
+vendor/firmware/qca/nvm_00130302.bin
+vendor/firmware/qca/nvm_00440302.bin
+vendor/firmware/qca/rampatch_00130300.bin
+vendor/firmware/qca/rampatch_00130302.bin
+vendor/firmware/qca/rampatch_00440302.bin
+vendor/firmware/qcom/venus-1.8/venus.mbn
+
+# Dolby Atmos (software DAP)
+vendor/etc/dolby/dax-default.xml
+vendor/lib/libprofileparamstorage.so
+vendor/lib/libsecaudiocoreutils.so
+vendor/lib/soundfx/libswdap.so
+vendor/lib64/libprofileparamstorage.so
+vendor/lib64/libsecaudiocoreutils.so
+vendor/lib64/soundfx/libswdap.so
