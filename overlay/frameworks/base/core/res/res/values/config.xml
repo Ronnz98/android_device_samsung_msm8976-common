@@ -241,4 +241,12 @@
 
     <!-- Whether to cleanup fingerprints upon connection to the daemon and when user switches -->
     <bool name="config_cleanupUnusedFingerprints">false</bool>
+
+    <!-- Enable burn-in protection for Super AMOLED panels -->
+    <bool name="config_enableBurnInProtection">true</bool>
+    <integer name="config_burnInProtectionMaxRadius">-1</integer>
+    <integer name="config_burnInProtectionMinHorizontalOffset">-8</integer>
+    <integer name="config_burnInProtectionMaxHorizontalOffset">8</integer>
+    <integer name="config_burnInProtectionMinVerticalOffset">-8</integer>
+    <integer name="config_burnInProtectionMaxVerticalOffset">8</integer>
 </resources>
