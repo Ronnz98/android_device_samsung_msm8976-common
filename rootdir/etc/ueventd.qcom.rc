@@ -25,6 +25,14 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
+parallel_restorecon enabled
+parallel_restorecon_dir /sys
+parallel_restorecon_dir /sys/devices
+parallel_restorecon_dir /sys/devices/platform
+parallel_restorecon_dir /sys/devices/platform/soc@0
+parallel_restorecon_dir /sys/devices/virtual
+parallel_restorecon_dir /sys/devices/virtual/block
+
 subsystem adsp
     devname uevent_devpath
     dirname /dev/adsp
@@ -42,7 +50,9 @@ subsystem msm_camera
 /dev/kgsl-3d0             0666   system     system
 /dev/kgsl-2d0             0666   root       root
 /dev/kgsl-2d1             0666   root       root
-/dev/ion                  0664   system     system
+/dev/ion                  0666   system     system
+/dev/dma_heap/system      0666   system     graphics
+/dev/dma_heap/system-uncached 0666 system   graphics
 /dev/qmi0                 0640   radio      radio
 /dev/qmi1                 0640   radio      radio
 /dev/qmi2                 0640   radio      radio      
@@ -64,6 +74,7 @@ subsystem msm_camera
 /dev/smd11                0660   radio      radio
 
 /dev/radio0               0640   system     system
+/dev/rfkill               0660   bluetooth  bluetooth
 /dev/rfcomm0              0660   bluetooth  bluetooth
 /dev/ttyUSB0              0660   bluetooth  bluetooth
 /dev/smdcntl0             0640   radio      radio
@@ -115,7 +126,7 @@ subsystem msm_camera
 /dev/mhi_pipe_14          0640   radio      radio
 /dev/mhi_pipe_16          0640   radio      radio
 /dev/mhi_pipe_32          0640   radio      radio
-/dev/video*               0660   system     camera
+/dev/video*               0666   system     camera
 /dev/media*               0660   system     camera
 /dev/v4l-subdev*          0660   system     camera
 /dev/qseecom              0660   system     drmrpc
@@ -262,12 +273,14 @@ subsystem msm_camera
 /dev/hbtp_vm              0660   system     system
 /dev/jdi-bu21150          0660   system     system
 
-# Fingerprint device
+# Fingerprint & RPMB devices
 /dev/ontario              0640   system     system
+/dev/vfsspi               0660   system     system
+/dev/mmcblk0rpmb          0660   system     system
 
 # Add device block for FRP
-/dev/block/platform/soc.0/7824900.sdhci/by-name/config        0660   system     system
-/dev/block/platform/soc.0/7824900.sdhci/by-name/persistent    0660   system     system
+/dev/block/platform/soc@0/7824900.mmc/by-name/config        0660   system     system
+/dev/block/platform/soc@0/7824900.mmc/by-name/persistent    0660   system     system
 
 # For lirc
 /dev/lirc0          0660   system     system
@@ -277,10 +290,54 @@ subsystem msm_camera
 /sys/devices/soc.0/fpc_fpc1020.*        enable_wakeup   0660        system      system
 
 # sensor
-/dev/iio:device*      0760  system   radio
+/dev/iio:device*      0660  system   radio
+
+# Mainline Linux 6.18 IIO sensor sysfs permissions (lsm6ds3, yas539, sx9310, cs5032)
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* buffer/enable                      0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* buffer/length                      0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* buffer/watermark                   0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* sampling_frequency                 0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* in_accel_scale                     0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* in_anglvel_scale                   0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* scan_elements/in_accel_x_en        0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* scan_elements/in_accel_y_en        0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* scan_elements/in_accel_z_en        0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* scan_elements/in_anglvel_x_en      0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* scan_elements/in_anglvel_y_en      0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* scan_elements/in_anglvel_z_en      0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device* scan_elements/in_timestamp_en      0660 system radio
+
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/iio:device* buffer/enable                      0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/iio:device* buffer/length                      0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/iio:device* trigger/current_trigger            0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/iio:device* sampling_frequency                 0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/iio:device* scan_elements/in_magn_x_en         0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/iio:device* scan_elements/in_magn_y_en         0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/iio:device* scan_elements/in_magn_z_en         0660 system radio
+/sys/devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/iio:device* scan_elements/in_timestamp_en      0660 system radio
+
+/sys/devices/platform/i2c-grip/i2c-1/1-0028/iio:device* buffer/enable                               0660 system radio
+/sys/devices/platform/i2c-grip/i2c-1/1-0028/iio:device* buffer/length                               0660 system radio
+/sys/devices/platform/i2c-grip/i2c-1/1-0028/iio:device* trigger/current_trigger                     0660 system radio
+/sys/devices/platform/i2c-grip/i2c-1/1-0028/iio:device* sampling_frequency                          0660 system radio
+/sys/devices/platform/i2c-grip/i2c-1/1-0028/iio:device* scan_elements/in_proximity0_en              0660 system radio
+/sys/devices/platform/i2c-grip/i2c-1/1-0028/iio:device* scan_elements/in_proximity1_en              0660 system radio
+/sys/devices/platform/i2c-grip/i2c-1/1-0028/iio:device* scan_elements/in_proximity2_en              0660 system radio
+/sys/devices/platform/i2c-grip/i2c-1/1-0028/iio:device* scan_elements/in_proximity3_comb_en         0660 system radio
+/sys/devices/platform/i2c-grip/i2c-1/1-0028/iio:device* scan_elements/in_timestamp_en               0660 system radio
+
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* buffer/enable                              0660 system radio
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* buffer/length                              0660 system radio
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* trigger/current_trigger                    0660 system radio
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* sampling_frequency                         0660 system radio
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* scan_elements/in_illuminance_red_en        0660 system radio
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* scan_elements/in_illuminance_green_en      0660 system radio
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* scan_elements/in_illuminance_blue_en       0660 system radio
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* scan_elements/in_illuminance_clear_en      0660 system radio
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* scan_elements/in_illuminance_lux_en        0660 system radio
+/sys/devices/platform/i2c-light/i2c-5/5-001c/iio:device* scan_elements/in_timestamp_en              0660 system radio
 
 # accel, gyro
-/sys/devices/iio:device*		0760  system   radio
 /sys/devices/iio:device* name		0760  system   radio
 /sys/devices/iio:device* sampling_frequency		0760  system   radio
 /sys/devices/iio:device* sampling_frequency_available	0760  system   radio
