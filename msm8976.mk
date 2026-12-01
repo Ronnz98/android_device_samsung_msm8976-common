@@ -236,10 +236,12 @@ PRODUCT_PACKAGES += \
     libstagefrighthw \
     libminijail_32
 
-# Power
+# Power HAL
 PRODUCT_PACKAGES += \
-    android.hardware.power@1.0-impl \
-    android.hardware.power@1.0-service
+    android.hardware.power-service.pixel-libperfmgr
+
+PRODUCT_COPY_FILES += \
+    $(COMMON_PATH)/configs/power/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json
 
 # Qualcomm dependencies
 PRODUCT_PACKAGES += \
@@ -279,6 +281,8 @@ PRODUCT_PACKAGES += \
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH) \
+    hardware/google/interfaces \
+    hardware/google/pixel/power-libperfmgr \
     hardware/samsung
 
 # Surfaceflinger
