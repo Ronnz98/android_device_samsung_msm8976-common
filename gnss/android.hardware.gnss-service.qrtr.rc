@@ -1,0 +1,4 @@
+service vendor.gnss-qrtr /vendor/bin/hw/android.hardware.gnss-service.qrtr
+    class hal
+    user gps
+    group system

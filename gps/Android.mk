@@ -16,4 +16,5 @@
 
 LOCAL_PATH := $(call my-dir)
 
-include $(call all-subdir-makefiles,$(LOCAL_PATH))
+# Only install GPS config files; GNSS HAL is provided by android.hardware.gnss-service.qrtr.
+include $(LOCAL_PATH)/etc/Android.mk

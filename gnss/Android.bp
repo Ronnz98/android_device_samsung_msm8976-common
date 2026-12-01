@@ -1,0 +1,33 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "android.hardware.gnss-service.qrtr",
+    relative_install_path: "hw",
+    vendor: true,
+    init_rc: ["android.hardware.gnss-service.qrtr.rc"],
+    vintf_fragments: ["android.hardware.gnss-service.qrtr.xml"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    defaults: [
+        "gnss_use_latest_hal_aidl_ndk_shared",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "liblog",
+        "libutils",
+    ],
+    srcs: [
+        "Gnss.cpp",
+        "QrtrLocClient.cpp",
+        "service.cpp",
+    ],
+}
