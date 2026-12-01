@@ -30,6 +30,23 @@ if [ ! -f "$HELPER" ]; then
 fi
 . "$HELPER"
 
+function blob_fixup() {
+    case "${1}" in
+        vendor/lib/libegis_fp_normal_sensor_test.so|vendor/lib64/libegis_fp_normal_sensor_test.so)
+            "${PATCHELF}" --remove-needed "libstdc++.so" "${2}"
+            ;;
+        vendor/lib/libmmcamera2_sensor_modules.so)
+            LC_ALL=C sed -i "s|system/etc/|vendor/etc/|g" "${2}"
+            ;;
+        vendor/lib/libalawb_algo.so|vendor/lib/libsblcv.so|vendor/lib/libmmcamera_dcrf_lib.so|vendor/lib/libmmcamera_hdr_gb_lib.so|vendor/lib/libts_detected_face_hal.so|vendor/lib/libts_face_beautify_hal.so)
+            "${PATCHELF}" --replace-needed "libstdc++.so" "libstdc++_vendor.so" "${2}"
+            ;;
+        vendor/lib/libmmcamera2_stats_modules.so|vendor/lib/libmm-als.so|vendor/lib64/libmm-als.so)
+            "${PATCHELF}" --replace-needed "libandroid.so" "libsensorndkbridge.so" "${2}"
+            ;;
+    esac
+}
+
 while getopts ":nhsd:" options
 do
   case $options in
