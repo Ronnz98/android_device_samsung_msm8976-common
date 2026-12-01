@@ -168,9 +168,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.gatekeeper@1.0-service.software
 
-# GNSS HAL
+# GNSS HAL & QRTR RMTFS daemon
 PRODUCT_PACKAGES += \
-    android.hardware.gnss-service.qrtr
+    android.hardware.gnss-service.qrtr \
+    rmtfs-qrtr
 
 # GPS
 PRODUCT_PACKAGES += \

@@ -1,0 +1,4 @@
+service vendor.rmtfs-qrtr /vendor/bin/rmtfs-qrtr
+    class core
+    user root
+    group system
