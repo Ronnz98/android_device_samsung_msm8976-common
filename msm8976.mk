@@ -280,9 +280,12 @@ PRODUCT_SOONG_NAMESPACES += \
 
 # Surfaceflinger
 PRODUCT_PROPERTY_OVERRIDES += \
+    ro.surface_flinger.enable_frame_rate_override=false \
     ro.surface_flinger.force_hwc_copy_for_virtual_displays=true \
     ro.surface_flinger.max_frame_buffer_acquired_buffers=3 \
-    ro.surface_flinger.max_virtual_display_dimension=2048
+    ro.surface_flinger.max_virtual_display_dimension=2048 \
+    ro.surface_flinger.supports_background_blur=1 \
+    ro.surface_flinger.use_content_detection_for_refresh_rate=false
 
 # System
 PRODUCT_PROPERTY_OVERRIDES += \
