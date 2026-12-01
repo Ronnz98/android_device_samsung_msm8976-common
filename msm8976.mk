@@ -139,11 +139,14 @@ PRODUCT_PACKAGES += \
 
 # Display
 PRODUCT_PACKAGES += \
-    android.hardware.graphics.allocator@2.0-impl \
-    android.hardware.graphics.allocator@2.0-service \
     android.hardware.composer.hwc3-service.drm \
-    android.hardware.graphics.mapper@2.0-impl-2.1 \
-    gralloc.msm8952
+    gralloc.msm8952 \
+    mapper.qti \
+    vendor.qti.hardware.display.allocator-service
+
+PRODUCT_PROPERTY_OVERRIDES += \
+    vendor.gralloc.disable_ubwc=1 \
+    vendor.gralloc.enable_snapalloc=0
 
 # For android_filesystem_config.h
 PRODUCT_PACKAGES += \
