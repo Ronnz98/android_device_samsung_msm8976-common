@@ -52,9 +52,8 @@ ro.opengles.version=196610
 ro.sf.lcd_density=320
 debug.sf.latch_unsignaled=1
 debug.sf.enable_gl_backpressure=1
-debug.sf.latch_unsignaled=1
-debug.hwui.profile=true
 ro.hardware.egl=adreno
+ro.hardware.vulkan=adreno
 
 # Graphics
 debug.renderengine.backend=threaded
