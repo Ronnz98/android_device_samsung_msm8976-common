@@ -137,10 +137,6 @@ PRODUCT_PACKAGES += \
     libsensorndkbridge \
     libstdc++_vendor
 
-# Configstore
-PRODUCT_PACKAGES += \
-    disable_configstore
-
 # DRM
 PRODUCT_PACKAGES += \
     android.hardware.drm@1.0-impl \
@@ -162,6 +158,10 @@ PRODUCT_PROPERTY_OVERRIDES += \
     vendor.gralloc.disable_ubwc=1 \
     vendor.gralloc.enable_snapalloc=0
 
+# For android_filesystem_config.h
+PRODUCT_PACKAGES += \
+    fs_config_files
+
 # Fingerprint
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.fingerprint-service.samsung
@@ -171,10 +171,6 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.fingerprint.uses_percentage_samples=true \
     ro.vendor.fingerprint.cancel_on_enroll_completion=true \
     ro.vendor.fingerprint.max_enrollments=4
-
-# For android_filesystem_config.h
-PRODUCT_PACKAGES += \
-    fs_config_files
 
 # Gatekeeper HAL
 PRODUCT_PACKAGES += \
@@ -350,8 +346,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 # TimeKeep
 PRODUCT_PACKAGES += \
-    timekeep \
-    TimeKeep
+    TimeKeep \
+    timekeep
 
 # USB HAL
 PRODUCT_PACKAGES += \
