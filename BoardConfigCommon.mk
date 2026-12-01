@@ -215,8 +215,10 @@ TARGET_RECOVERY_FSTAB := $(VENDOR_PATH)/rootdir/etc/fstab.qcom
 TARGET_USERIMAGES_USE_EXT4 := true
 
 # SELinux
-include device/qcom/sepolicy-legacy/sepolicy.mk
-BOARD_VENDOR_SEPOLICY_DIRS += += $(VENDOR_PATH)/sepolicy
+TARGET_SEPOLICY_DIR := msm8953
+include device/qcom/sepolicy-legacy-um/SEPolicy.mk
+include hardware/sony/timekeep/sepolicy/SEPolicy.mk
+BOARD_VENDOR_SEPOLICY_DIRS += $(VENDOR_PATH)/sepolicy
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(VENDOR_PATH)/sepolicy/private
 
 # Shims
