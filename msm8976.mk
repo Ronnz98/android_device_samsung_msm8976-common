@@ -144,7 +144,11 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.drm@1.0-impl \
     android.hardware.drm@1.0-service \
+    android.hardware.drm@1.1.vendor \
     android.hardware.drm-service.clearkey
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/android.hardware.drm@1.1-service.widevine.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.drm@1.1-service.widevine.rc
 
 # Display
 PRODUCT_PACKAGES += \
@@ -191,7 +195,9 @@ PRODUCT_PACKAGES += \
 #Hidl
 PRODUCT_PACKAGES += \
     libhwbinder \
-    libhidltransport
+    libhwbinder.vendor \
+    libhidltransport \
+    libhidltransport.vendor
 
 # IPC router config
 PRODUCT_COPY_FILES += \
