@@ -34,6 +34,7 @@ PRODUCT_AAPT_PREF_CONFIG := xhdpi
 # Boot animation
 TARGET_SCREEN_HEIGHT := 2048
 TARGET_SCREEN_WIDTH := 1536
+TARGET_BOOTANIMATION_HALF_RES := true
 
 
 # Device characteristics
