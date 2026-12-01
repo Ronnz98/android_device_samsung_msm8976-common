@@ -2,7 +2,9 @@
 /(vendor|system/vendor)/bin/hw/android\.hardware\.audio\.service\.msm8976   u:object_r:hal_audio_default_exec:s0
 
 # Camera
+/(vendor|system/vendor)/bin/hw/android\.hardware\.camera\.provider-service(_32)?\.samsung   u:object_r:hal_camera_default_exec:s0
 /sys/devices/virtual/camera(/.*)?                               u:object_r:sysfs_camera:s0
+/sys/devices(/platform)?/soc(@0|\.0)?/.*video4linux(/.*)?       u:object_r:sysfs_graphics:s0
 
 # Charger
 /sys/devices(/platform)?/soc\.0/i2c\.[0-9]+/i2c-[0-9]/[0-9]-[a-z0-9]+/sm5703-charger/power_supply(/.*)?    u:object_r:sysfs_batteryinfo:s0
@@ -15,11 +17,12 @@
 /(vendor|system/vendor)/bin/hw/android\.hardware\.drm@1\.1-service\.widevine             u:object_r:hal_drm_widevine_exec:s0
 #/(vendor|system/vendor)/bin/hw/android\.hardware\.drm@1\.4-service\.clearkey             u:object_r:hal_drm_clearkey_exec:s0
 # /data/vendor/mediadrm(/.*)?                                                              u:object_r:media_data_file:s0
-/data/vendor/mediadrm(/.*)?                                                              u:object_r:mediadrm_vendor_data_file:s0
+# /data/vendor/mediadrm(/.*)?                                                              u:object_r:mediadrm_vendor_data_file:s0
 
 # EFS
 /dev/block/platform/soc\.0/7824900\.sdhci/by-name/efs           u:object_r:efs_block_device:s0
 /efs/bluetooth(/.*)?                                            u:object_r:bluetooth_efs_file:s0
+/vendor/bin/bt_bdaddr_loader                                    u:object_r:hal_bluetooth_default_exec:s0
 /efs/FactoryApp(/.*)?                                           u:object_r:app_efs_file:s0
 /efs/wifi(/.*)?                                                 u:object_r:wifi_efs_file:s0
 
@@ -28,11 +31,18 @@
 
 # Fingerprint
 /dev/vfsspi                                                     u:object_r:vfsspi_device:s0
-/data/biometrics(/.*)?                                          u:object_r:biometrics_data_file:s0
+/data/vendor/biometrics(/.*)?                                   u:object_r:biometrics_data_file:s0
+# /data/biometrics(/.*)? violates Android 17 core_data_file_type Treble check
+# /data/biometrics(/.*)?                                          u:object_r:biometrics_data_file:s0
 /(vendor|system/vendor)/bin/hw/vendor\.samsung\.hardware\.biometrics\.fingerprint@2\.1-service\.samsung u:object_r:hal_fingerprint_default_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint-service\.samsung u:object_r:hal_fingerprint_default_exec:s0
 
-# Gatekeeper
-/(vendor|system/vendor)/bin/hw/android\.hardware\.gatekeeper@1\.0-service\.software      u:object_r:hal_gatekeeper_default_exec:s0
+# GNSS & RMTFS (QRTR services)
+/(vendor|system/vendor)/bin/hw/android\.hardware\.gnss-service\.qrtr                     u:object_r:hal_gnss_default_exec:s0
+/(vendor|system/vendor)/bin/rmtfs-qrtr                                                   u:object_r:rmt_storage_exec:s0
+
+# Power HAL (Pixel AIDL libperfmgr)
+/(vendor|system/vendor)/bin/hw/android\.hardware\.power-service\.pixel-libperfmgr        u:object_r:hal_power_default_exec:s0
 
 # Graphics
 /sys/devices/virtual/lcd/panel(/.*)?                            u:object_r:sysfs_graphics:s0
@@ -50,7 +60,9 @@
 
 # Rootfs
 /bt_firmware(/.*)?						u:object_r:firmware_file:s0
+/firmware(/.*)?							u:object_r:firmware_file:s0
 /firmware-modem(/.*)?						u:object_r:firmware_file:s0
+/persist(/.*)?							u:object_r:persist_file:s0
 /tombstones(/.*)?						u:object_r:firmware_file:s0
 
 # SEC
@@ -64,8 +76,8 @@
 /sys/devices/.*/i2c-[0-9]/[0-9]-[0-9a-f]+/iio:device[0-9](/.*)? u:object_r:sysfs_sensors:s0
 /sys/devices/iio:device[0-9](/.*)?                              u:object_r:sysfs_sensors:s0
 
-# TimeKeep
-/(vendor|system/vendor)/bin/timekeep                            u:object_r:timekeep_exec:s0
+# Metadata
+/dev/block/platform/soc@0/7824900\.mmc/by-name/hidden           u:object_r:metadata_block_device:s0
 
 # Uncrypt
 /dev/block/platform/soc\.0/7824900\.sdhci/by-name/fota          u:object_r:misc_block_device:s0

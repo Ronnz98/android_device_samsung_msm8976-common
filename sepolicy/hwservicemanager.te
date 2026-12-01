@@ -1,2 +1,2 @@
 #============= hwservicemanager ==============
-allow hwservicemanager vendor_file:file r_file_perms;
+# allow hwservicemanager vendor_file:file r_file_perms;

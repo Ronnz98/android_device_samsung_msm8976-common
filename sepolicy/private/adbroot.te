@@ -1,2 +1,2 @@
 #============= adbroot ==============
-allow adbroot vendor_file:file r_file_perms;
+# allow adbroot vendor_file:file r_file_perms;

@@ -1,2 +1,2 @@
 #============= toolbox ==============
-allow toolbox vendor_file:file r_file_perms;
+# allow toolbox vendor_file:file r_file_perms;

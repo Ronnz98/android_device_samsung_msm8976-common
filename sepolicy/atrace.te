@@ -1,2 +1,2 @@
 #============= atrace ==============
-allow atrace vendor_file:file r_file_perms;
+# allow atrace vendor_file:file r_file_perms;

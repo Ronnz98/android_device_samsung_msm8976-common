@@ -1,2 +1,3 @@
 #============= fsverity_init ==============
-allow fsverity_init vendor_file:file r_file_perms;
+# fsverity_init domain removed in Android 15+
+# allow fsverity_init vendor_file:file r_file_perms;

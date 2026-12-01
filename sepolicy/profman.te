@@ -1,3 +1,3 @@
 #============= profman ==============
-allow profman vendor_file:file r_file_perms;
+# allow profman vendor_file:file r_file_perms;
 

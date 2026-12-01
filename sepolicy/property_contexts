@@ -1,5 +1,6 @@
-persist.sys.timeadjust         u:object_r:timekeep_prop:s0
 service.camera.hdmi_preview    u:object_r:camera_prop:s0
 service.camera.samsung.enabled u:object_r:camera_prop:s0
 storage.efs_sync.done          u:object_r:rmt_storage_prop:s0
+vendor.powerhal.               u:object_r:vendor_power_prop:s0
+persist.vendor.powerhal.       u:object_r:vendor_power_prop:s0
 # persist.ril.                   u:object_r:system_radio_prop:s0

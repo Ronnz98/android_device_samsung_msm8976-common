@@ -1,6 +1,6 @@
 #============= vold ==============
 allow vold adsprpcd_file:dir r_dir_perms;
 allow vold efs_file:dir r_dir_perms;
-allow vold hal_bootctl_hwservice:hwservice_manager find;
+# allow vold hal_bootctl_hwservice:hwservice_manager find;
 allow vold sysfs_mmc_host:file write;
-allow vold vendor_file:file r_file_perms;
+# allow vold vendor_file:file r_file_perms;

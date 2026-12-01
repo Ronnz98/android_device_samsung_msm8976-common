@@ -1,6 +1,6 @@
 #============= cameraserver ==============
-allow cameraserver default_android_service:service_manager find;
+# allow cameraserver default_android_service:service_manager find;
 allow cameraserver sysfs_camera:dir search;
 allow cameraserver sysfs_camera:file r_file_perms;
-allow cameraserver vendor_file:file r_file_perms;
+# allow cameraserver vendor_file:file r_file_perms;
 

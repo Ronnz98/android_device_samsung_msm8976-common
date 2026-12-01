@@ -1,2 +1,2 @@
 #============= mediaswcodec ==============
-allow mediaswcodec vendor_file:file r_file_perms;
+# allow mediaswcodec vendor_file:file r_file_perms;

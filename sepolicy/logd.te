@@ -1,2 +1,2 @@
 #============= logd ==============
-allow logd vendor_file:file r_file_perms;
+# allow logd vendor_file:file r_file_perms;
