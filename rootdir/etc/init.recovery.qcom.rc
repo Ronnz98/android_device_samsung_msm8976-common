@@ -1,6 +1,13 @@
+on init
+    # Enable unauthenticated root ADB in recovery by default on userdebug/eng
+    setprop ro.adb.secure.recovery 0
+
 on fs
     wait /dev/block/platform/soc@0/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc@0/${ro.boot.bootdevice} /dev/block/bootdevice
     setprop sys.usb.ffs.aio_compat 1
     setprop sys.usb.controller "ci_hdrc.0"
     setprop sys.usb.configfs 1
+
+on property:sys.usb.config=sideload && property:sys.usb.configfs=1
+    stop adbd
