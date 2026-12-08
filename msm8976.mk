@@ -300,6 +300,7 @@ PRODUCT_COPY_FILES += \
 
 PRODUCT_PACKAGES += \
     init.qcom.rc \
+    init.qcom.system.rc \
     init.qcom.power.rc \
     init.qcom.usb.rc \
     init.recovery.qcom.rc \

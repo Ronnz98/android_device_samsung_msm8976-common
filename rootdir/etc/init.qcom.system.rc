@@ -1,0 +1,26 @@
+# Core init actions for legacy proprietary blob paths and APEX overrides
+# (installed under /system/etc/init so they execute in init rather than vendor_init)
+
+on post-fs-data
+    # Camera vendor socket bind mount for Treble SELinux compliance
+    mkdir /data/vendor/camera 0770 camera camera
+    mkdir /data/misc/camera 0770 camera camera
+    mount none /data/vendor/camera /data/misc/camera bind
+
+    # Fingerprint vendor data bind mount for Treble SELinux compliance
+    mkdir /data/vendor/biometrics 0770 system system
+    mkdir /data/vendor/biometrics/fp 0770 system system
+    mkdir /data/vendor/biometrics/meta 0770 system system
+    mkdir /data/vendor/biometrics/type 0770 system system
+    mkdir /data/vendor/biometrics/bk 0770 system system
+    mkdir /data/biometrics 0770 system system
+    mount none /data/vendor/biometrics /data/biometrics bind
+
+    # Ensure pre-existing sensor calibration and tombstone subdirs carry proper labels
+    restorecon /data/iNemo_gbias.dat
+    restorecon /data/iNemoEngine_gbias.dat
+    restorecon /data/system/yas_lib.cfg
+    restorecon_recursive /data/tombstones
+
+on property:apexd.status=ready
+    mount none /system/etc/swcodec/ld.config.txt /apex/com.android.media.swcodec/etc/ld.config.txt bind
