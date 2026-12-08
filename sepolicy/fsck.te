@@ -1,4 +1,2 @@
-#============= fsck ==============
+allow fsck dsp_block_device:blk_file rw_file_perms;
 allow fsck efs_block_device:blk_file rw_file_perms;
-# allow fsck vendor_file:file r_file_perms;
-

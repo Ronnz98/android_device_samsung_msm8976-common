@@ -1,6 +1,8 @@
 # Pixel AIDL libperfmgr Power HAL
 typeattribute hal_power_default mlstrustedsubject;
 
+hal_client_domain(hal_power_default, hal_thermal)
+
 allow hal_power_default sysfs_devices_system_cpu:file rw_file_perms;
 allow hal_power_default sysfs_kgsl:file rw_file_perms;
 allow hal_power_default cgroup:file rw_file_perms;

@@ -2,6 +2,7 @@
 binder_use(mm-qcamerad)
 binder_call(mm-qcamerad, system_server)
 allow mm-qcamerad fwk_sensor_service:service_manager find;
+get_prop(mm-qcamerad, camera_prop)
 
 r_dir_file(mm-qcamerad, vendor_configs_file)
 r_dir_file(mm-qcamerad, sysfs_graphics)

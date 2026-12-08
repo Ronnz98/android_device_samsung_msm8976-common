@@ -1,4 +1,6 @@
 allow rmt_storage self:capability net_raw;
 allow rmt_storage self:qipcrtr_socket create_socket_perms_no_ioctl;
 
-# set_prop(rmt_storage, rmt_storage_prop)
+# Mainline Linux 6.18 qcom_rmtfs_mem backend for rmtfs-qrtr
+allow rmt_storage rmtfs_mem_device:chr_file rw_file_perms;
+r_dir_file(rmt_storage, sysfs_rmtfs)

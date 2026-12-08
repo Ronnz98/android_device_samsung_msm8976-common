@@ -1,0 +1,64 @@
+# GPU (Adreno 510 KGSL & devfreq)
+genfscon sysfs /devices/platform/soc@0/1c00000.gpu/kgsl/kgsl-3d0 u:object_r:sysfs_kgsl:s0
+genfscon sysfs /devices/platform/soc@0/1c00000.gpu/kgsl/kgsl-3d0/gpu_model u:object_r:sysfs_kgsl_gpu_model:s0
+genfscon sysfs /devices/platform/soc@0/1c00000.gpu/devfreq/1c00000.gpu u:object_r:sysfs_kgsl:s0
+
+# Display panel backlight (drm_hwcomposer HWC3)
+genfscon sysfs /class/backlight u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc@0/1a00000.display-subsystem/1a94000.dsi/1a94000.dsi.0/backlight u:object_r:sysfs_leds:s0
+
+# Vibrator and touchkey LEDs
+genfscon sysfs /devices/platform/samsung-vibrator/leds/vibrator u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/samsung-vibrator/timed_output/vibrator u:object_r:sysfs_vibrator:s0
+genfscon sysfs /devices/platform/i2c-touchkey/i2c-4/4-0020/leds/button-backlight u:object_r:sysfs_leds:s0
+
+# V4L2 camera and Venus video codec sysfs nodes (avoid ueventd relabel race)
+genfscon sysfs /devices/platform/soc@0/1b00000.qcom,msm-cam/video4linux u:object_r:sysfs_graphics:s0
+genfscon sysfs /devices/platform/soc@0/1b0c000.qcom,cci/1b0c000.qcom,cci:qcom,camera@0/video4linux u:object_r:sysfs_graphics:s0
+genfscon sysfs /devices/platform/soc@0/1b0c000.qcom,cci/1b0c000.qcom,cci:qcom,camera@1/video4linux u:object_r:sysfs_graphics:s0
+genfscon sysfs /devices/platform/soc@0/1d00000.video-codec/video4linux u:object_r:sysfs_graphics:s0
+
+# Power supply (SM5703 fuelgauge & charger)
+genfscon sysfs /devices/platform/i2c-fuelgauge/i2c-3/3-0071/power_supply u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/i2c-power/i2c-2/2-0049/sm5703-charger/power_supply u:object_r:sysfs_batteryinfo:s0
+
+# Extcon (earjack & MUIC)
+genfscon sysfs /devices/platform/earjack/extcon u:object_r:sysfs_extcon:s0
+genfscon sysfs /devices/platform/i2c-power/i2c-2/2-0025/extcon u:object_r:sysfs_extcon:s0
+
+# RTC (PM8950)
+genfscon sysfs /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:rtc@6000/rtc u:object_r:sysfs_rtc:s0
+
+# RMTFS shared memory (qcom_rmtfs_mem)
+genfscon sysfs /devices/platform/8e700000.rmtfs u:object_r:sysfs_rmtfs:s0
+
+# eMMC queue tunables
+genfscon sysfs /devices/platform/soc@0/7824900.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/queue/discard_max_bytes u:object_r:sysfs_mmc_host:s0
+genfscon sysfs /devices/platform/soc@0/7824900.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/queue/read_ahead_kb u:object_r:sysfs_mmc_host:s0
+
+# IIO sensors & PMIC ADC scanned by sensors HAL
+genfscon sysfs /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:adc@3100/iio:device0 u:object_r:sysfs_sensors:s0
+genfscon sysfs /devices/platform/i2c-grip/i2c-1/1-0028/iio:device u:object_r:sysfs_sensors:s0
+genfscon sysfs /devices/platform/i2c-grip/i2c-1/1-0028/trigger u:object_r:sysfs_sensors:s0
+genfscon sysfs /devices/platform/i2c-light/i2c-5/5-001c/iio:device u:object_r:sysfs_sensors:s0
+genfscon sysfs /devices/platform/i2c-light/i2c-5/5-001c/trigger u:object_r:sysfs_sensors:s0
+genfscon sysfs /devices/platform/soc@0/7af5000.i2c/i2c-6/6-006b/iio:device u:object_r:sysfs_sensors:s0
+genfscon sysfs /devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/iio:device u:object_r:sysfs_sensors:s0
+genfscon sysfs /devices/platform/soc@0/7af5000.i2c/i2c-6/6-002e/trigger u:object_r:sysfs_sensors:s0
+
+# Wakeup sources (system_suspend)
+genfscon sysfs /devices/platform/gpio-keys/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/i2c-fuelgauge/i2c-3/3-0071/power_supply/battery/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/i2c-fuelgauge/i2c-3/3-0071/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/i2c-power/i2c-2/2-0049/sm5703-charger/power_supply/sm5703-charger/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/i2c-power/i2c-2/2-0049/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/samsung-vibrator/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/1b0c000.qcom,cci/1b0c000.qcom,cci:qcom,camera@0/video4linux/video1/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/1b0c000.qcom,cci/1b0c000.qcom,cci:qcom,camera@1/video4linux/video2/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:pwrkey/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:rtc@6000/rtc/rtc0/alarmtimer.0.auto/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:rtc@6000/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/78db000.usb/ci_hdrc.0/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/7a24900.mmc/mmc_host/mmc2/mmc2:0001/mmc2:0001:1/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c200000.remoteproc/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/vfsspi/wakeup u:object_r:sysfs_wakeup:s0

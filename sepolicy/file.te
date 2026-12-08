@@ -1,8 +1,7 @@
 type app_efs_file, file_type;
 type biometrics_data_file, file_type, data_file_type;
-# type mediadrm_vendor_data_file, file_type, data_file_type;
 type wifi_efs_file, file_type;
 type sysfs_camera, fs_type, sysfs_type;
 type sysfs_mdnie, fs_type, sysfs_type;
+type sysfs_rmtfs, fs_type, sysfs_type;
 type sysfs_sec_key, fs_type, sysfs_type;
-# type sysfs_disk_stat, fs_type, sysfs_type;

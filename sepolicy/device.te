@@ -1,5 +1,12 @@
-# EFS
+# DSP & EFS partitions
+type dsp_block_device, dev_type;
 type efs_block_device, dev_type;
 
 # Fingerprint
 type vfsspi_device, dev_type;
+
+# Bluetooth RFKILL
+type rfkill_device, dev_type;
+
+# Mainline RMTFS shared memory
+type rmtfs_mem_device, dev_type;

@@ -1,1 +1,4 @@
 r_dir_file(kernel, sysfs_sec_key)
+
+# Linux 6.15+ firmware_load check for direct kernel firmware reads
+allow kernel { firmware_file vendor_firmware_file }:system firmware_load;

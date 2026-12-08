@@ -1,4 +1,2 @@
-#============= mediacodec ==============
-# allow mediacodec default_android_vndservice:service_manager find;
-# allow mediacodec default_prop:file r_file_perms;
-
+allow mediacodec device:dir r_dir_perms;
+r_dir_file(mediacodec, sysfs_graphics)

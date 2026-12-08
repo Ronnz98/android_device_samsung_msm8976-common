@@ -1,3 +1,3 @@
-#============= hal_graphics_composer_default ==============
-# allow hal_graphics_composer_default default_prop:file r_file_perms;
-# allow hal_graphics_composer_default system_prop:file r_file_perms;
+# drm_hwcomposer enumerates /sys/class/backlight symlinks and opens nodes with O_TRUNC (setattr)
+allow hal_graphics_composer_default sysfs_leds:file setattr;
+allow hal_graphics_composer_default sysfs_leds:lnk_file getattr;
