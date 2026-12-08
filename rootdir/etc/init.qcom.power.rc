@@ -37,15 +37,6 @@ on enable-low-power
     write /proc/sys/kernel/sched_window_stats_policy 2
     write /proc/sys/kernel/sched_ravg_hist_size 5
 
-    write /sys/devices/system/cpu/cpu0/sched_mostly_idle_nr_run 3
-    write /sys/devices/system/cpu/cpu1/sched_mostly_idle_nr_run 3
-    write /sys/devices/system/cpu/cpu2/sched_mostly_idle_nr_run 3
-    write /sys/devices/system/cpu/cpu3/sched_mostly_idle_nr_run 3
-    write /sys/devices/system/cpu/cpu4/sched_mostly_idle_nr_run 3
-    write /sys/devices/system/cpu/cpu5/sched_mostly_idle_nr_run 3
-    write /sys/devices/system/cpu/cpu6/sched_mostly_idle_nr_run 3
-    write /sys/devices/system/cpu/cpu7/sched_mostly_idle_nr_run 3
-
     write /sys/class/devfreq/mincpubw/governor "cpufreq"
     write /sys/class/devfreq/cpubw/governor "bw_hwmon"
     write /sys/class/devfreq/cpubw/bw_hwmon/io_percent 20
@@ -78,14 +69,6 @@ on enable-low-power
 
     # HMP Task packing settings for 8976
     write /proc/sys/kernel/sched_small_task 30
-    write /sys/devices/system/cpu/cpu0/sched_mostly_idle_load 20
-    write /sys/devices/system/cpu/cpu1/sched_mostly_idle_load 20
-    write /sys/devices/system/cpu/cpu2/sched_mostly_idle_load 20
-    write /sys/devices/system/cpu/cpu3/sched_mostly_idle_load 20
-    write /sys/devices/system/cpu/cpu4/sched_mostly_idle_load 20
-    write /sys/devices/system/cpu/cpu5/sched_mostly_idle_load 20
-    write /sys/devices/system/cpu/cpu6/sched_mostly_idle_load 20
-    write /sys/devices/system/cpu/cpu7/sched_mostly_idle_load 20
 
     # Disable sched boost
     write /proc/sys/kernel/sched_boost 0
@@ -188,9 +171,6 @@ on charger
     # Set perfd properties
     rm /data/system/perfd/default_values
     start perfd
-
-on property:init.svc.recovery=running
-    trigger enable-low-power
 
 on property:dev.bootcomplete=1
     trigger enable-low-power
