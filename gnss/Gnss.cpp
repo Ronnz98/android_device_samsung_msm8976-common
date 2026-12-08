@@ -37,6 +37,10 @@ Gnss::Gnss() {
     mGnssAntennaInfo = ndk::SharedRefBase::make<GnssAntennaInfo>();
     mGnssVisibilityControl = ndk::SharedRefBase::make<GnssVisibilityControl>();
     mGnssAssistance = ndk::SharedRefBase::make<GnssAssistanceInterface>();
+    mGnssPsds = ndk::SharedRefBase::make<GnssPsds>([this](const std::vector<uint8_t>& data) {
+        ALOGI("injectPsdsData: %zu bytes", data.size());
+        return mLocClient != nullptr && mLocClient->injectPredictedOrbitsData(data);
+    });
 
     QrtrLocClient::Callbacks cbs{};
     cbs.onLocation = [this](const GnssLocation& loc) { handleLocation(loc); };
@@ -47,12 +51,16 @@ Gnss::Gnss() {
     cbs.onEngineState = [this](IGnssCallback::GnssStatusValue st) { handleEngineState(st); };
     cbs.onRequestTime = [this]() { handleRequestTime(); };
     cbs.onRequestLocation = [this]() { handleRequestLocation(); };
+    cbs.onRequestPredictedOrbits = [this]() { handleRequestPredictedOrbits(); };
 
     mLocClient = std::make_unique<QrtrLocClient>(std::move(cbs));
     mLocClient->init();
 }
 
 Gnss::~Gnss() {
+    if (mGnssPsds) {
+        mGnssPsds->clearInjectCallback();
+    }
     stop();
     if (mLocClient) {
         mLocClient->shutdown();
@@ -318,11 +326,18 @@ void Gnss::handleRequestLocation() {
     }
 }
 
+void Gnss::handleRequestPredictedOrbits() {
+    if (mGnssPsds != nullptr) {
+        ALOGI("Requesting LONG_TERM PSDS (XTRA) download from framework");
+        mGnssPsds->requestDownload(PsdsType::LONG_TERM);
+    }
+}
+
 // Unimplemented optional extensions must return EX_UNSUPPORTED_OPERATION
 // (Android's GnssHal JNI only checks status.isOk() and wraps null pointers if ok).
 ScopedAStatus Gnss::getExtensionPsds(std::shared_ptr<IGnssPsds>* out) {
-    *out = nullptr;
-    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+    *out = mGnssPsds;
+    return ScopedAStatus::ok();
 }
 
 ScopedAStatus Gnss::getExtensionGnssBatching(std::shared_ptr<IGnssBatching>* out) {

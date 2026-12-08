@@ -18,11 +18,14 @@
 
 #include "QrtrLocClient.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <cstring>
 #include <ctime>
+#include <inttypes.h>
+#include <limits>
 #include <linux/qrtr.h>
 #include <log/log.h>
 #include <poll.h>
@@ -56,8 +59,15 @@ constexpr uint16_t kQmiLocEventPositionReportInd = 0x0024;
 constexpr uint16_t kQmiLocEventGnssSvInfoInd = 0x0025;
 constexpr uint16_t kQmiLocEventNmeaInd = 0x0026;
 constexpr uint16_t kQmiLocEventInjectTimeReqInd = 0x0028;
+constexpr uint16_t kQmiLocEventInjectPredictedOrbitsReqInd = 0x0029;
 constexpr uint16_t kQmiLocEventInjectPositionReqInd = 0x002A;
 constexpr uint16_t kQmiLocEventEngineStateInd = 0x002B;
+constexpr uint16_t kQmiLocInjectPredictedOrbitsDataReq = 0x0035;
+constexpr uint16_t kQmiLocInjectPredictedOrbitsDataInd = 0x0035;
+constexpr uint16_t kQmiLocGetPredictedOrbitsSourceReq = 0x0036;
+constexpr uint16_t kQmiLocGetPredictedOrbitsSourceInd = 0x0036;
+constexpr uint16_t kQmiLocGetPredictedOrbitsValidityReq = 0x0037;
+constexpr uint16_t kQmiLocGetPredictedOrbitsValidityInd = 0x0037;
 constexpr uint16_t kQmiLocInjectUtcTimeReq = 0x0038;
 constexpr uint16_t kQmiLocInjectPositionReq = 0x0039;
 constexpr uint16_t kQmiLocDeleteAssistanceDataReq = 0x0044;
@@ -68,11 +78,23 @@ constexpr uint64_t kQmiLocEventMaskPositionReport = 1ULL << 0;
 constexpr uint64_t kQmiLocEventMaskGnssSvInfo = 1ULL << 1;
 constexpr uint64_t kQmiLocEventMaskNmea = 1ULL << 2;
 constexpr uint64_t kQmiLocEventMaskInjectTimeReq = 1ULL << 4;
+constexpr uint64_t kQmiLocEventMaskInjectPredictedOrbitsReq = 1ULL << 5;
 constexpr uint64_t kQmiLocEventMaskInjectPositionReq = 1ULL << 6;
 constexpr uint64_t kQmiLocEventMaskEngineState = 1ULL << 7;
 
+// QMI_LOC indication status (QmiLocIndicationStatus)
+constexpr uint32_t kQmiLocIndicationStatusSuccess = 0;
+
 // QMI_LOC session status (QmiLocSessionStatus)
 constexpr uint32_t kQmiLocSessionStatusSuccess = 0;
+
+// QMI_LOC horizontal accuracy level (qmiLocAccuracyLevelEnumT_v02)
+constexpr uint32_t kQmiLocAccuracyHigh = 3;
+
+// QMI_LOC predicted orbits (XTRA) constants (libqmi qmi-service-loc.json)
+constexpr uint32_t kQmiLocPredictedOrbitsFormatXtra = 0;
+constexpr uint32_t kQmiLocMaxPredictedOrbitsPartLen = 1024;
+constexpr auto kPredictedOrbitsPartAckTimeout = std::chrono::milliseconds(5000);
 
 // QMI_LOC intermediate report state (QmiLocIntermediateReportState)
 constexpr uint32_t kQmiLocIntermediateReportEnable = 1;
@@ -93,12 +115,14 @@ constexpr uint32_t kSvValidSnr = 1U << 7;
 constexpr uint8_t kSvInfoHasEphemeris = 0x01;
 constexpr uint8_t kSvInfoHasAlmanac = 0x02;
 
-// QMI_LOC system enum (QmiLocSystem)
+// QMI_LOC system enum (qmiLocSvSystemEnumT_v02)
 constexpr uint32_t kQmiLocSystemGps = 1;
 constexpr uint32_t kQmiLocSystemGalileo = 2;
 constexpr uint32_t kQmiLocSystemSbas = 3;
-constexpr uint32_t kQmiLocSystemBeidou = 4;
+constexpr uint32_t kQmiLocSystemCompass = 4;
 constexpr uint32_t kQmiLocSystemGlonass = 5;
+constexpr uint32_t kQmiLocSystemBds = 6;
+constexpr uint32_t kQmiLocSystemQzss = 7;
 
 struct __attribute__((packed)) QmiHeader {
     uint8_t type;
@@ -151,6 +175,26 @@ int64_t currentUtcMillis() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
 }
 
+void logPredictedOrbitsServerList(const char* sourceTag, const uint8_t* val, size_t vlen) {
+    if (vlen < 1) {
+        return;
+    }
+    uint8_t count = val[0];
+    size_t off = 1;
+    for (uint8_t i = 0; i < count && off < vlen; ++i) {
+        uint8_t slen = val[off++];
+        if (off + slen > vlen) {
+            break;
+        }
+        const char* str = reinterpret_cast<const char*>(val + off);
+        size_t cleanLen = strnlen(str, slen);
+        if (cleanLen > 0) {
+            ALOGI("%s XTRA server[%u]: %.*s", sourceTag, i, static_cast<int>(cleanLen), str);
+        }
+        off += slen;
+    }
+}
+
 }  // namespace
 
 QrtrLocClient::QrtrLocClient(Callbacks callbacks) : mCallbacks(std::move(callbacks)) {}
@@ -179,6 +223,8 @@ void QrtrLocClient::shutdown() {
     if (!mRunning.exchange(false)) {
         return;
     }
+
+    cancelPendingOrbitsAck();
 
     if (mWakeFd >= 0) {
         uint64_t val = 1;
@@ -224,14 +270,25 @@ bool QrtrLocClient::openQrtrSocket() {
 }
 
 void QrtrLocClient::closeQrtrSocket() {
-    std::lock_guard<std::mutex> lock(mSendMutex);
-    mServerReady = false;
-    mServerNode = 0;
-    mServerPort = 0;
-    if (mSockFd >= 0) {
-        close(mSockFd);
-        mSockFd = -1;
+    {
+        std::lock_guard<std::mutex> lock(mSendMutex);
+        mServerReady = false;
+        mServerNode = 0;
+        mServerPort = 0;
+        if (mSockFd >= 0) {
+            close(mSockFd);
+            mSockFd = -1;
+        }
     }
+    cancelPendingOrbitsAck();
+}
+
+void QrtrLocClient::cancelPendingOrbitsAck() {
+    {
+        std::lock_guard<std::mutex> lock(mOrbitsAckMutex);
+        mOrbitsAckPending = false;
+    }
+    mOrbitsAckCv.notify_all();
 }
 
 bool QrtrLocClient::sendLookupRequest() {
@@ -354,6 +411,7 @@ void QrtrLocClient::handleControlPacket(const uint8_t* buf, size_t len) {
                   pkt.server.service, pkt.server.instance, pkt.server.node, pkt.server.port);
 
             sendRegisterEvents();
+            sendGetPredictedOrbitsSource();
 
             std::lock_guard<std::mutex> stateLock(mStateMutex);
             if (mTrackingDesired) {
@@ -375,6 +433,7 @@ void QrtrLocClient::handleControlPacket(const uint8_t* buf, size_t len) {
                 }
             }
             if (wasMine) {
+                cancelPendingOrbitsAck();
                 ALOGW("QMI_LOC server removed (MPSS reset/offline)");
                 if (mCallbacks.onEngineState) {
                     mCallbacks.onEngineState(IGnssCallback::GnssStatusValue::ENGINE_OFF);
@@ -387,18 +446,32 @@ void QrtrLocClient::handleControlPacket(const uint8_t* buf, size_t len) {
     }
 }
 
+uint16_t QrtrLocClient::allocateTxnId() {
+    uint16_t txnId = mNextTxnId.fetch_add(1);
+    if (txnId == 0) {
+        txnId = mNextTxnId.fetch_add(1);
+    }
+    return txnId;
+}
+
 bool QrtrLocClient::sendQmiRequest(uint16_t msgId, const std::vector<uint8_t>& tlvs) {
+    return sendQmiRequestWithTxn(allocateTxnId(), msgId, tlvs);
+}
+
+bool QrtrLocClient::sendQmiRequestWithTxn(uint16_t txnId, uint16_t msgId,
+                                          const std::vector<uint8_t>& tlvs) {
     if (!mServerReady.load()) {
         ALOGW("Cannot send QMI_LOC msg 0x%04x: server not ready", msgId);
+        return false;
+    }
+    if (tlvs.size() > std::numeric_limits<uint16_t>::max()) {
+        ALOGE("QMI_LOC msg 0x%04x TLV payload too large: %zu bytes", msgId, tlvs.size());
         return false;
     }
 
     QmiHeader hdr{};
     hdr.type = kQmiTypeRequest;
-    hdr.txnId = mNextTxnId.fetch_add(1);
-    if (hdr.txnId == 0) {
-        hdr.txnId = mNextTxnId.fetch_add(1);
-    }
+    hdr.txnId = txnId;
     hdr.msgId = msgId;
     hdr.msgLen = static_cast<uint16_t>(tlvs.size());
 
@@ -430,11 +503,16 @@ bool QrtrLocClient::sendQmiRequest(uint16_t msgId, const std::vector<uint8_t>& t
 bool QrtrLocClient::sendRegisterEvents() {
     uint64_t mask = kQmiLocEventMaskPositionReport | kQmiLocEventMaskGnssSvInfo |
                     kQmiLocEventMaskNmea | kQmiLocEventMaskInjectTimeReq |
-                    kQmiLocEventMaskInjectPositionReq | kQmiLocEventMaskEngineState;
+                    kQmiLocEventMaskInjectPredictedOrbitsReq | kQmiLocEventMaskInjectPositionReq |
+                    kQmiLocEventMaskEngineState;
     std::vector<uint8_t> tlvs;
     appendTlv(tlvs, 0x01, mask);
     ALOGD("Sending QMI_LOC_REG_EVENTS_REQ mask=0x%llx", static_cast<unsigned long long>(mask));
     return sendQmiRequest(kQmiLocRegEventsReq, tlvs);
+}
+
+bool QrtrLocClient::sendGetPredictedOrbitsSource() {
+    return sendQmiRequest(kQmiLocGetPredictedOrbitsSourceReq, {});
 }
 
 bool QrtrLocClient::setOperationMode(OperationMode mode) {
@@ -468,10 +546,12 @@ bool QrtrLocClient::sendStartLocked() {
     appendTlv(tlvs, 0x01, kDefaultSessionId);
     uint32_t recurrence = static_cast<uint32_t>(mRecurrence);
     appendTlv(tlvs, 0x10, recurrence);
+    appendTlv(tlvs, 0x11, kQmiLocAccuracyHigh);
     appendTlv(tlvs, 0x12, kQmiLocIntermediateReportEnable);
     appendTlv(tlvs, 0x13, mMinIntervalMs);
 
-    ALOGI("Sending QMI_LOC_START_REQ recurrence=%u minIntervalMs=%u", recurrence, mMinIntervalMs);
+    ALOGI("Sending QMI_LOC_START_REQ recurrence=%u accuracy=%u minIntervalMs=%u", recurrence,
+          kQmiLocAccuracyHigh, mMinIntervalMs);
     return sendQmiRequest(kQmiLocStartReq, tlvs);
 }
 
@@ -544,6 +624,103 @@ bool QrtrLocClient::injectPosition(const GnssLocation& location) {
     return sendQmiRequest(kQmiLocInjectPositionReq, tlvs);
 }
 
+bool QrtrLocClient::injectPredictedOrbitsData(const std::vector<uint8_t>& data) {
+    std::lock_guard<std::mutex> injectLock(mOrbitsInjectMutex);
+
+    if (!mServerReady.load() || !mRunning.load()) {
+        ALOGW("Cannot inject predicted orbits: QMI_LOC server not ready");
+        return false;
+    }
+    if (data.empty()) {
+        ALOGW("Cannot inject empty predicted orbits payload");
+        return false;
+    }
+
+    uint32_t maxFileSize = 0;
+    uint32_t maxPartSize = 0;
+    {
+        std::lock_guard<std::mutex> ackLock(mOrbitsAckMutex);
+        maxFileSize = mMaxOrbitFileSize;
+        maxPartSize = mMaxOrbitPartSize;
+    }
+
+    if (data.size() > std::numeric_limits<uint32_t>::max() || data.size() > maxFileSize) {
+        ALOGE("Predicted orbits file too large: %zu bytes (max %u)", data.size(), maxFileSize);
+        return false;
+    }
+
+    const uint32_t partSize = std::clamp(maxPartSize, 1U, kQmiLocMaxPredictedOrbitsPartLen);
+    const size_t totalPartsSz = (data.size() + partSize - 1) / partSize;
+    if (totalPartsSz == 0 || totalPartsSz > std::numeric_limits<uint16_t>::max()) {
+        ALOGE("Predicted orbits part count out of range: %zu", totalPartsSz);
+        return false;
+    }
+
+    const uint32_t totalSize = static_cast<uint32_t>(data.size());
+    const uint16_t totalParts = static_cast<uint16_t>(totalPartsSz);
+    std::vector<uint8_t> tlvs;
+    tlvs.reserve(64 + partSize);
+
+    for (uint16_t partNum = 1; partNum <= totalParts; ++partNum) {
+        const size_t offset = static_cast<size_t>(partNum - 1) * partSize;
+        const uint16_t chunkLen =
+                static_cast<uint16_t>(std::min<size_t>(partSize, data.size() - offset));
+
+        tlvs.clear();
+        appendTlv(tlvs, 0x01, totalSize);
+        appendTlv(tlvs, 0x02, totalParts);
+        appendTlv(tlvs, 0x03, partNum);
+
+        // TLV 0x04: uint16 length prefix + raw part bytes
+        QmiTlvHeader dataHdr{0x04, static_cast<uint16_t>(sizeof(uint16_t) + chunkLen)};
+        const auto* dhp = reinterpret_cast<const uint8_t*>(&dataHdr);
+        tlvs.insert(tlvs.end(), dhp, dhp + sizeof(dataHdr));
+        const auto* clp = reinterpret_cast<const uint8_t*>(&chunkLen);
+        tlvs.insert(tlvs.end(), clp, clp + sizeof(chunkLen));
+        tlvs.insert(tlvs.end(), data.data() + offset, data.data() + offset + chunkLen);
+
+        appendTlv(tlvs, 0x10, kQmiLocPredictedOrbitsFormatXtra);
+
+        const uint16_t txnId = allocateTxnId();
+        {
+            std::lock_guard<std::mutex> ackLock(mOrbitsAckMutex);
+            mOrbitsAckPending = true;
+            mOrbitsAckReceived = false;
+            mOrbitsPendingTxnId = txnId;
+            mOrbitsAckStatus = 1;
+            mOrbitsAckHasPartNum = false;
+            mOrbitsAckPartNum = 0;
+        }
+
+        if (!sendQmiRequestWithTxn(txnId, kQmiLocInjectPredictedOrbitsDataReq, tlvs)) {
+            cancelPendingOrbitsAck();
+            return false;
+        }
+
+        std::unique_lock<std::mutex> ackLock(mOrbitsAckMutex);
+        const bool signaled = mOrbitsAckCv.wait_for(ackLock, kPredictedOrbitsPartAckTimeout, [&]() {
+            return mOrbitsAckReceived || !mRunning.load() || !mServerReady.load();
+        });
+        if (!signaled || !mOrbitsAckReceived) {
+            mOrbitsAckPending = false;
+            ALOGW("Timed out or interrupted waiting for XTRA ACK on part %u/%u", partNum,
+                  totalParts);
+            return false;
+        }
+        if (mOrbitsAckStatus != kQmiLocIndicationStatusSuccess) {
+            ALOGW("XTRA inject failed on part %u/%u: status=%u reportedPart=%s%u", partNum,
+                  totalParts, mOrbitsAckStatus, mOrbitsAckHasPartNum ? "" : "(none):",
+                  mOrbitsAckPartNum);
+            return false;
+        }
+    }
+
+    ALOGI("Injected XTRA predicted orbits: %u bytes (%u parts of <= %u bytes)", totalSize,
+          totalParts, partSize);
+    sendQmiRequest(kQmiLocGetPredictedOrbitsValidityReq, {});
+    return true;
+}
+
 bool QrtrLocClient::deleteAssistanceData(bool deleteAll) {
     if (!mServerReady.load()) {
         return false;
@@ -570,7 +747,7 @@ void QrtrLocClient::handleQmiPacket(const uint8_t* buf, size_t len) {
     size_t payloadLen = hdr.msgLen;
 
     if (hdr.type == kQmiTypeResponse) {
-        handleQmiResponse(hdr.msgId, payload, payloadLen);
+        handleQmiResponse(hdr.msgId, hdr.txnId, payload, payloadLen);
         return;
     }
 
@@ -596,17 +773,30 @@ void QrtrLocClient::handleQmiPacket(const uint8_t* buf, size_t len) {
                 mCallbacks.onRequestTime();
             }
             break;
+        case kQmiLocEventInjectPredictedOrbitsReqInd:
+            handleInjectPredictedOrbitsReqInd(payload, payloadLen);
+            break;
         case kQmiLocEventInjectPositionReqInd:
             if (mCallbacks.onRequestLocation) {
                 mCallbacks.onRequestLocation();
             }
+            break;
+        case kQmiLocInjectPredictedOrbitsDataInd:
+            handleInjectPredictedOrbitsDataInd(payload, payloadLen);
+            break;
+        case kQmiLocGetPredictedOrbitsSourceInd:
+            handleGetPredictedOrbitsSourceInd(payload, payloadLen);
+            break;
+        case kQmiLocGetPredictedOrbitsValidityInd:
+            handleGetPredictedOrbitsValidityInd(payload, payloadLen);
             break;
         default:
             break;
     }
 }
 
-void QrtrLocClient::handleQmiResponse(uint16_t msgId, const uint8_t* payload, size_t len) {
+void QrtrLocClient::handleQmiResponse(uint16_t msgId, uint16_t txnId, const uint8_t* payload,
+                                      size_t len) {
     size_t off = 0;
     while (off + sizeof(QmiTlvHeader) <= len) {
         QmiTlvHeader tlv{};
@@ -623,6 +813,23 @@ void QrtrLocClient::handleQmiResponse(uint16_t msgId, const uint8_t* payload, si
             std::memcpy(&err, payload + off + 2, 2);
             if (result != 0) {
                 ALOGW("QMI_LOC msg=0x%04x failed: result=%u err=%u", msgId, result, err);
+                if (msgId == kQmiLocInjectPredictedOrbitsDataReq) {
+                    bool notify = false;
+                    {
+                        std::lock_guard<std::mutex> ackLock(mOrbitsAckMutex);
+                        if (mOrbitsAckPending && mOrbitsPendingTxnId == txnId) {
+                            mOrbitsAckStatus = err != 0 ? err : 1U;
+                            mOrbitsAckHasPartNum = false;
+                            mOrbitsAckPartNum = 0;
+                            mOrbitsAckReceived = true;
+                            mOrbitsAckPending = false;
+                            notify = true;
+                        }
+                    }
+                    if (notify) {
+                        mOrbitsAckCv.notify_all();
+                    }
+                }
             }
         }
         off += tlv.len;
@@ -841,12 +1048,17 @@ void QrtrLocClient::handleGnssSvInfoInd(const uint8_t* payload, size_t len) {
                         }
                         sv.carrierFrequencyHz = 1602000000LL;
                         break;
-                    case kQmiLocSystemBeidou:
+                    case kQmiLocSystemCompass:
+                    case kQmiLocSystemBds:
                         sv.constellation = GnssConstellationType::BEIDOU;
                         if (svid > 200) {
                             svid -= 200;
                         }
                         sv.carrierFrequencyHz = 1561098000LL;
+                        break;
+                    case kQmiLocSystemQzss:
+                        sv.constellation = GnssConstellationType::QZSS;
+                        sv.carrierFrequencyHz = 1575420000LL;
                         break;
                     case kQmiLocSystemGalileo:
                         sv.constellation = GnssConstellationType::GALILEO;
@@ -944,6 +1156,155 @@ void QrtrLocClient::handleEngineStateInd(const uint8_t* payload, size_t len) {
             }
         }
         off += tlv.len;
+    }
+}
+
+void QrtrLocClient::handleInjectPredictedOrbitsReqInd(const uint8_t* payload, size_t len) {
+    size_t off = 0;
+    while (off + sizeof(QmiTlvHeader) <= len) {
+        QmiTlvHeader tlv{};
+        std::memcpy(&tlv, payload + off, sizeof(tlv));
+        off += sizeof(tlv);
+        if (off + tlv.len > len) {
+            break;
+        }
+        const uint8_t* val = payload + off;
+        if (tlv.type == 0x01 && tlv.len >= 8) {
+            uint32_t maxFile = 0;
+            uint32_t maxPart = 0;
+            std::memcpy(&maxFile, val, sizeof(maxFile));
+            std::memcpy(&maxPart, val + sizeof(maxFile), sizeof(maxPart));
+            if (maxFile > 0 && maxPart > 0) {
+                std::lock_guard<std::mutex> ackLock(mOrbitsAckMutex);
+                mMaxOrbitFileSize = maxFile;
+                mMaxOrbitPartSize = std::min(maxPart, kQmiLocMaxPredictedOrbitsPartLen);
+            }
+            ALOGI("QMI_LOC requested XTRA injection: maxFile=%u maxPart=%u", maxFile, maxPart);
+        } else if (tlv.type == 0x10) {
+            logPredictedOrbitsServerList("InjectReq", val, tlv.len);
+        }
+        off += tlv.len;
+    }
+
+    if (mCallbacks.onRequestPredictedOrbits) {
+        mCallbacks.onRequestPredictedOrbits();
+    }
+}
+
+void QrtrLocClient::handleInjectPredictedOrbitsDataInd(const uint8_t* payload, size_t len) {
+    uint32_t status = 1;
+    bool hasStatus = false;
+    bool hasPartNum = false;
+    uint16_t partNum = 0;
+
+    size_t off = 0;
+    while (off + sizeof(QmiTlvHeader) <= len) {
+        QmiTlvHeader tlv{};
+        std::memcpy(&tlv, payload + off, sizeof(tlv));
+        off += sizeof(tlv);
+        if (off + tlv.len > len) {
+            break;
+        }
+        const uint8_t* val = payload + off;
+        if (tlv.type == 0x01 && readPod(val, tlv.len, &status)) {
+            hasStatus = true;
+        } else if (tlv.type == 0x10 && readPod(val, tlv.len, &partNum)) {
+            hasPartNum = true;
+        }
+        off += tlv.len;
+    }
+
+    if (!hasStatus) {
+        return;
+    }
+
+    bool notify = false;
+    {
+        std::lock_guard<std::mutex> ackLock(mOrbitsAckMutex);
+        if (mOrbitsAckPending) {
+            mOrbitsAckStatus = status;
+            mOrbitsAckHasPartNum = hasPartNum;
+            mOrbitsAckPartNum = partNum;
+            mOrbitsAckReceived = true;
+            mOrbitsAckPending = false;
+            notify = true;
+        }
+    }
+    if (notify) {
+        mOrbitsAckCv.notify_all();
+    }
+}
+
+void QrtrLocClient::handleGetPredictedOrbitsSourceInd(const uint8_t* payload, size_t len) {
+    uint32_t status = 1;
+    uint32_t maxFile = 0;
+    uint32_t maxPart = 0;
+    bool hasSizes = false;
+
+    size_t off = 0;
+    while (off + sizeof(QmiTlvHeader) <= len) {
+        QmiTlvHeader tlv{};
+        std::memcpy(&tlv, payload + off, sizeof(tlv));
+        off += sizeof(tlv);
+        if (off + tlv.len > len) {
+            break;
+        }
+        const uint8_t* val = payload + off;
+        if (tlv.type == 0x01) {
+            readPod(val, tlv.len, &status);
+        } else if (tlv.type == 0x10 && tlv.len >= 8) {
+            std::memcpy(&maxFile, val, sizeof(maxFile));
+            std::memcpy(&maxPart, val + sizeof(maxFile), sizeof(maxPart));
+            hasSizes = true;
+        } else if (tlv.type == 0x11) {
+            logPredictedOrbitsServerList("DataSource", val, tlv.len);
+        }
+        off += tlv.len;
+    }
+
+    if (status == kQmiLocIndicationStatusSuccess && hasSizes && maxFile > 0 && maxPart > 0) {
+        {
+            std::lock_guard<std::mutex> ackLock(mOrbitsAckMutex);
+            mMaxOrbitFileSize = maxFile;
+            mMaxOrbitPartSize = std::min(maxPart, kQmiLocMaxPredictedOrbitsPartLen);
+        }
+        ALOGI("Predicted orbits source: maxFile=%u maxPart=%u", maxFile, maxPart);
+    } else if (status != kQmiLocIndicationStatusSuccess) {
+        ALOGW("QMI_LOC_GET_PREDICTED_ORBITS_DATA_SOURCE_IND status=%u", status);
+    }
+}
+
+void QrtrLocClient::handleGetPredictedOrbitsValidityInd(const uint8_t* payload, size_t len) {
+    uint32_t status = 1;
+    uint64_t startUtcSec = 0;
+    uint16_t durationHours = 0;
+    bool hasValidity = false;
+
+    size_t off = 0;
+    while (off + sizeof(QmiTlvHeader) <= len) {
+        QmiTlvHeader tlv{};
+        std::memcpy(&tlv, payload + off, sizeof(tlv));
+        off += sizeof(tlv);
+        if (off + tlv.len > len) {
+            break;
+        }
+        const uint8_t* val = payload + off;
+        if (tlv.type == 0x01) {
+            readPod(val, tlv.len, &status);
+        } else if (tlv.type == 0x10 && tlv.len >= sizeof(uint64_t) + sizeof(uint16_t)) {
+            std::memcpy(&startUtcSec, val, sizeof(startUtcSec));
+            std::memcpy(&durationHours, val + sizeof(startUtcSec), sizeof(durationHours));
+            hasValidity = true;
+        }
+        off += tlv.len;
+    }
+
+    if (status == kQmiLocIndicationStatusSuccess && hasValidity) {
+        ALOGI("Predicted orbits validity: startUtc=%" PRIu64 " duration=%u hours", startUtcSec,
+              durationHours);
+    } else {
+        ALOGW("QMI_LOC_GET_PREDICTED_ORBITS_DATA_VALIDITY_IND status=%u hasValidity=%d", status,
+              hasValidity ? 1 : 0);
     }
 }
 

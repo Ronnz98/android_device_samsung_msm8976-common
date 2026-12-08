@@ -87,6 +87,7 @@ class Gnss : public BnGnss {
     void handleEngineState(IGnssCallback::GnssStatusValue status);
     void handleRequestTime();
     void handleRequestLocation();
+    void handleRequestPredictedOrbits();
     std::shared_ptr<IGnssCallback> getCallback() const;
 
     mutable std::mutex mCallbackMutex;
@@ -110,6 +111,7 @@ class Gnss : public BnGnss {
     std::shared_ptr<GnssAntennaInfo> mGnssAntennaInfo;
     std::shared_ptr<GnssVisibilityControl> mGnssVisibilityControl;
     std::shared_ptr<GnssAssistanceInterface> mGnssAssistance;
+    std::shared_ptr<GnssPsds> mGnssPsds;
 
     std::unique_ptr<QrtrLocClient> mLocClient;
 };

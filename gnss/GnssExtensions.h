@@ -24,6 +24,8 @@
 #include <aidl/android/hardware/gnss/BnGnssDebug.h>
 #include <aidl/android/hardware/gnss/BnGnssMeasurementInterface.h>
 #include <aidl/android/hardware/gnss/BnGnssPowerIndication.h>
+#include <aidl/android/hardware/gnss/BnGnssPsds.h>
+#include <aidl/android/hardware/gnss/IGnss.h>
 #include <aidl/android/hardware/gnss/gnss_assistance/BnGnssAssistanceInterface.h>
 #include <aidl/android/hardware/gnss/visibility_control/BnGnssVisibilityControl.h>
 
@@ -212,6 +214,71 @@ class GnssVisibilityControl : public visibility_control::BnGnssVisibilityControl
             const std::shared_ptr<visibility_control::IGnssVisibilityControlCallback>&) override {
         return ndk::ScopedAStatus::ok();
     }
+};
+
+class GnssPsds : public BnGnssPsds {
+  public:
+    using InjectCallback = std::function<bool(const std::vector<uint8_t>&)>;
+
+    explicit GnssPsds(InjectCallback injectCallback)
+        : mInjectCallback(std::move(injectCallback)) {}
+
+    void clearInjectCallback() {
+        std::lock_guard<std::mutex> lock(mMutex);
+        mInjectCallback = nullptr;
+    }
+
+    ndk::ScopedAStatus setCallback(const std::shared_ptr<IGnssPsdsCallback>& callback) override {
+        bool triggerPending = false;
+        {
+            std::lock_guard<std::mutex> lock(mMutex);
+            mCallback = callback;
+            if (mCallback != nullptr && mPendingLongTermRequest) {
+                mPendingLongTermRequest = false;
+                triggerPending = true;
+            }
+        }
+        if (triggerPending) {
+            callback->downloadRequestCb(PsdsType::LONG_TERM);
+        }
+        return ndk::ScopedAStatus::ok();
+    }
+
+    ndk::ScopedAStatus injectPsdsData(PsdsType psdsType,
+                                      const std::vector<uint8_t>& psdsData) override {
+        if (psdsType != PsdsType::LONG_TERM || psdsData.empty()) {
+            return ndk::ScopedAStatus::fromServiceSpecificError(IGnss::ERROR_INVALID_ARGUMENT);
+        }
+        InjectCallback inject;
+        {
+            std::lock_guard<std::mutex> lock(mMutex);
+            inject = mInjectCallback;
+        }
+        if (!inject || !inject(psdsData)) {
+            return ndk::ScopedAStatus::fromServiceSpecificError(IGnss::ERROR_GENERIC);
+        }
+        return ndk::ScopedAStatus::ok();
+    }
+
+    void requestDownload(PsdsType psdsType) {
+        std::shared_ptr<IGnssPsdsCallback> cb;
+        {
+            std::lock_guard<std::mutex> lock(mMutex);
+            cb = mCallback;
+            if (cb == nullptr && psdsType == PsdsType::LONG_TERM) {
+                mPendingLongTermRequest = true;
+            }
+        }
+        if (cb != nullptr) {
+            cb->downloadRequestCb(psdsType);
+        }
+    }
+
+  private:
+    mutable std::mutex mMutex;
+    std::shared_ptr<IGnssPsdsCallback> mCallback;
+    InjectCallback mInjectCallback;
+    bool mPendingLongTermRequest = false;
 };
 
 class GnssAssistanceInterface : public gnss_assistance::BnGnssAssistanceInterface {

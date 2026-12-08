@@ -20,6 +20,7 @@
 #include <aidl/android/hardware/gnss/IGnssCallback.h>
 
 #include <atomic>
+#include <condition_variable>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -46,6 +47,7 @@ class QrtrLocClient {
         std::function<void(IGnssCallback::GnssStatusValue)> onEngineState;
         std::function<void()> onRequestTime;
         std::function<void()> onRequestLocation;
+        std::function<void()> onRequestPredictedOrbits;
     };
 
     // QMI_LOC operation modes (QmiLocOperationMode)
@@ -78,6 +80,7 @@ class QrtrLocClient {
     bool stopSession();
     bool injectUtcTime(int64_t timeMs, uint32_t uncertaintyMs);
     bool injectPosition(const GnssLocation& location);
+    bool injectPredictedOrbitsData(const std::vector<uint8_t>& data);
     bool deleteAssistanceData(bool deleteAll);
 
     bool isServerReady() const { return mServerReady.load(); }
@@ -89,15 +92,23 @@ class QrtrLocClient {
     bool sendLookupRequest();
     void handleControlPacket(const uint8_t* buf, size_t len);
     void handleQmiPacket(const uint8_t* buf, size_t len);
-    void handleQmiResponse(uint16_t msgId, const uint8_t* payload, size_t len);
+    void handleQmiResponse(uint16_t msgId, uint16_t txnId, const uint8_t* payload, size_t len);
     void handlePositionReportInd(const uint8_t* payload, size_t len);
     void handleGnssSvInfoInd(const uint8_t* payload, size_t len);
     void handleNmeaInd(const uint8_t* payload, size_t len);
     void handleEngineStateInd(const uint8_t* payload, size_t len);
+    void handleInjectPredictedOrbitsReqInd(const uint8_t* payload, size_t len);
+    void handleInjectPredictedOrbitsDataInd(const uint8_t* payload, size_t len);
+    void handleGetPredictedOrbitsSourceInd(const uint8_t* payload, size_t len);
+    void handleGetPredictedOrbitsValidityInd(const uint8_t* payload, size_t len);
 
     bool sendRegisterEvents();
+    bool sendGetPredictedOrbitsSource();
     bool sendStartLocked();
+    uint16_t allocateTxnId();
     bool sendQmiRequest(uint16_t msgId, const std::vector<uint8_t>& tlvs);
+    bool sendQmiRequestWithTxn(uint16_t txnId, uint16_t msgId, const std::vector<uint8_t>& tlvs);
+    void cancelPendingOrbitsAck();
 
     Callbacks mCallbacks;
 
@@ -118,6 +129,19 @@ class QrtrLocClient {
     FixRecurrence mRecurrence = RECURRENCE_PERIODIC;
     uint32_t mMinIntervalMs = 1000;
     std::unordered_set<uint16_t> mUsedSvIds;
+
+    // Predicted orbits (XTRA/PSDS) chunked injection serialization & per-part ACK state.
+    std::mutex mOrbitsInjectMutex;
+    std::mutex mOrbitsAckMutex;
+    std::condition_variable mOrbitsAckCv;
+    uint32_t mMaxOrbitFileSize = 1024U * 1024U;
+    uint32_t mMaxOrbitPartSize = 1024U;
+    bool mOrbitsAckPending = false;
+    bool mOrbitsAckReceived = false;
+    uint16_t mOrbitsPendingTxnId = 0;
+    uint32_t mOrbitsAckStatus = 1;
+    bool mOrbitsAckHasPartNum = false;
+    uint16_t mOrbitsAckPartNum = 0;
 
     std::mutex mSendMutex;
     std::thread mWorkerThread;
