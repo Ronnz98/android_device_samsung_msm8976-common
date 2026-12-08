@@ -1883,7 +1883,7 @@ uint8_t get_num_of_cameras()
 
     int prev_cameras = 0;
     int stable_ticks = 0;
-    for (int retry = 0; retry < 150; retry++) {
+    for (int retry = 0; retry < 450; retry++) {
         num_media_devices = 0;
         num_cameras = 0;
         while (1) {
