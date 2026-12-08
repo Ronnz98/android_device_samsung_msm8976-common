@@ -1,8 +1,0 @@
-#============= untrusted_app ==============
-allow untrusted_app apex_info_file:file r_file_perms;
-# allow untrusted_app proc_version:file r_file_perms;
-# allow untrusted_app system_file:file r_file_perms;
-# allow untrusted_app userdebug_or_eng_prop:file r_file_perms;
-# allow untrusted_app vendor_file:file rx_file_perms;
-allow untrusted_app postinstall_mnt_dir:dir getattr;
-# allow untrusted_app selinuxfs:file r_file_perms;

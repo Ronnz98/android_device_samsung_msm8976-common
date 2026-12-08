@@ -1,2 +1,0 @@
-#============= vendor_msm_irqbalanced ==============
-# allow vendor_msm_irqbalanced default_prop:file r_file_perms;

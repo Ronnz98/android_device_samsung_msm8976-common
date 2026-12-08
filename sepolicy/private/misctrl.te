@@ -1,4 +1,0 @@
-#============= misctrl ==============
-# allow misctrl proc:file r_file_perms;
-# allow misctrl vendor_file:file r_file_perms;
-
