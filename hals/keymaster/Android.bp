@@ -1,0 +1,61 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+// Self-contained QTI Keymaster 4.1 TEE HAL service merging the reconstructed
+// QSEE Keymaster 1.0 TA client and libqseecom_static directly into the binderized
+// HIDL @4.1::IKeymasterDevice service binary (no keystore.msm8952.so or dlopen).
+
+cc_binary {
+    name: "android.hardware.keymaster@4.1-service-qti",
+    defaults: ["hidl_defaults"],
+    relative_install_path: "hw",
+    vendor: true,
+    init_rc: ["android.hardware.keymaster@4.1-service-qti.rc"],
+    vintf_fragments: ["android.hardware.keymaster@4.1-service-qti.xml"],
+
+    srcs: [
+        "QtiKeymaster41Device.cpp",
+        "QtiKeymasterContext.cpp",
+        "keymaster_crypto.cpp",
+        "keymaster_qseecom.cpp",
+        "keymaster_qti.cpp",
+        "keymaster_ta_v2.cpp",
+        "service.cpp",
+    ],
+
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fvisibility=hidden",
+        "-Wno-deprecated-declarations",
+    ],
+
+    static_libs: [
+        "libqseecom_static",
+    ],
+
+    shared_libs: [
+        "android.hardware.keymaster@4.0",
+        "android.hardware.keymaster@4.1",
+        "libbase",
+        "libcrypto",
+        "libcutils",
+        "libhardware",
+        "libhidlbase",
+        "libkeymaster3device",
+        "libkeymaster4support",
+        "libkeymaster_messages",
+        "libkeymaster_portable",
+        "liblog",
+        "libpuresoftkeymasterdevice",
+        "libsoft_attestation_cert",
+        "libutils",
+    ],
+
+    required: [
+        "android.hardware.hardware_keystore.km41.xml",
+    ],
+}

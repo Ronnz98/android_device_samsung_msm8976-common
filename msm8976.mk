@@ -227,7 +227,11 @@ PRODUCT_COPY_FILES += \
 
 # Keymaster HAL
 PRODUCT_PACKAGES += \
-    android.hardware.keymaster@4.1-service
+    android.hardware.keymaster@4.1-service-qti \
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.keystore.boot_level_key.strategy=TRUSTED_ENVIRONMENT:MAX_USES_PER_BOOT
+
 
 # Lights
 PRODUCT_PACKAGES += \

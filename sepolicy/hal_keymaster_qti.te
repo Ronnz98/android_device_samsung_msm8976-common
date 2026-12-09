@@ -1,0 +1,2 @@
+allow hal_keymaster_qti dmabuf_heap_device:chr_file r_file_perms;
+get_prop(hal_keymaster_qti, vendor_security_patch_level_prop)

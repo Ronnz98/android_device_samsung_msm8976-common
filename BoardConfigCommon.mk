@@ -181,11 +181,6 @@ DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := \
 # Init
 TARGET_PLATFORM_DEVICE_BASE := /devices/soc.0/
 
-# Keymaster
-# DEBUG   : pid: 404, tid: 404, name: android.hardwar  >>> /vendor/bin/hw/android.hardware.keymaster@4.1-service <<<
-# DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
-# TARGET_PROVIDES_KEYMASTER := true
-
 # Peripheral manager
 TARGET_PER_MGR_ENABLED := true
 
