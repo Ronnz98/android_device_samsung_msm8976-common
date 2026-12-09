@@ -53,6 +53,7 @@ subsystem msm_camera
 /dev/ion                  0666   system     system
 /dev/dma_heap/system      0666   system     graphics
 /dev/dma_heap/system-uncached 0666 system   graphics
+/dev/dma_heap/default_cma_region 0660 system drmrpc
 /dev/qmi0                 0640   radio      radio
 /dev/qmi1                 0640   radio      radio
 /dev/qmi2                 0640   radio      radio      
