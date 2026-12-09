@@ -74,6 +74,7 @@ on fs
     chmod 0660 /dev/mmcblk0rpmb
     write /proc/sys/vm/swappiness 100
     mkdir /persist/data 0700 system system
+    mkdir /persist/data/sfs 0700 system system
     restorecon_recursive /persist
     restorecon_recursive /dsp
     chown system radio /efs
@@ -1260,8 +1261,6 @@ on post-fs-data
     mkdir /persist/sensors 0775 system system
     chmod 664 /persist/sensors/sensors_settings
     chown system root /persist/sensors/sensors_settings
-
-    mkdir /persist/data/sfs 0700 system system
 
     # Fingerprint (data dir bind mount is in /system/etc/init/init.qcom.system.rc)
     mkdir /dev/validity 0770 system system
