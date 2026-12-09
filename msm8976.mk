@@ -120,6 +120,10 @@ PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml
 
+# QSEECom libs
+PRODUCT_PACKAGES += \
+    libQSEEComAPI
+
 # Bluetooth
 PRODUCT_PACKAGES += \
     audio.bluetooth.default \

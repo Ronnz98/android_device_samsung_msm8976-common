@@ -1,0 +1,45 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+// Reconstructed Qualcomm libQSEEComAPI for MSM8952 / MSM8976 using mainline
+// /dev/dma_heap/default_cma_region DMA-BUF allocations (no /dev/ion).
+
+cc_defaults {
+    name: "libqseecom_qti_defaults",
+    vendor: true,
+    compile_multilib: "both",
+    export_include_dirs: ["include"],
+    srcs: [
+        "src/qseecom_api.c",
+        "src/qseecom_dmabuf.c",
+    ],
+    cflags: [
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fvisibility=hidden",
+    ],
+    shared_libs: [
+        "liblog",
+    ],
+}
+
+// Statically linked into self-contained vendor HAL binaries (Keymaster / GateKeeper)
+// with hidden symbol visibility and no dlopen("libQSEEComAPI.so").
+cc_library_static {
+    name: "libqseecom_static",
+    defaults: ["libqseecom_qti_defaults"],
+    cflags: [
+        "-DQSEECOM_EXPORT=",
+    ],
+}
+
+// Shared multilib library replacing the prebuilt /vendor/lib{,64}/libQSEEComAPI.so
+// used by qseecomd, librpmb, libdrmfs, libdrmtime, and other TZ clients.
+cc_library_shared {
+    name: "libQSEEComAPI",
+    defaults: ["libqseecom_qti_defaults"],
+}
