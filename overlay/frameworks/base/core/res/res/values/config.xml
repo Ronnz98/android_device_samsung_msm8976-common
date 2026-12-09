@@ -249,4 +249,11 @@
     <integer name="config_burnInProtectionMaxHorizontalOffset">8</integer>
     <integer name="config_burnInProtectionMinVerticalOffset">-8</integer>
     <integer name="config_burnInProtectionMaxVerticalOffset">8</integer>
+
+    <!-- Qualcomm XTRA3 tri-constellation (GPS + GLONASS + BeiDou) PSDS servers -->
+    <string-array name="config_gnssParameters" translatable="false">
+        <item>LONGTERM_PSDS_SERVER_1=https://xtrapath4.izatcloud.net/xtra3grc.bin</item>
+        <item>LONGTERM_PSDS_SERVER_2=https://xtrapath5.izatcloud.net/xtra3grc.bin</item>
+        <item>LONGTERM_PSDS_SERVER_3=https://xtrapath6.izatcloud.net/xtra3grc.bin</item>
+    </string-array>
 </resources>
