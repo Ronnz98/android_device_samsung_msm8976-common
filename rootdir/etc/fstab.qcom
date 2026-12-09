@@ -23,4 +23,4 @@
 /devices/platform/soc@0/78db000.usb*                auto               auto    defaults                                                                       voldmanaged=usb:auto
 
 # ZRAM
-/dev/block/zram0                                    none               swap    defaults zramsize=33%
+/dev/block/zram0                                    none               swap    defaults zramsize=50%
