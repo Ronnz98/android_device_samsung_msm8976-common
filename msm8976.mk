@@ -178,8 +178,7 @@ PRODUCT_VENDOR_PROPERTIES += \
 
 # Gatekeeper HAL
 PRODUCT_PACKAGES += \
-    android.hardware.gatekeeper@1.0-impl \
-    android.hardware.gatekeeper@1.0-service
+    android.hardware.gatekeeper-service-qti
 
 # GNSS HAL & QRTR RMTFS daemon
 PRODUCT_PACKAGES += \

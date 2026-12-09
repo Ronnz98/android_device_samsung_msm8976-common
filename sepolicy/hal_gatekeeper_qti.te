@@ -1,0 +1,1 @@
+allow hal_gatekeeper_qti dmabuf_heap_device:chr_file r_file_perms;

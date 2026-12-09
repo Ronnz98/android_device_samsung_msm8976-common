@@ -31,6 +31,9 @@
 # Firmware (non-dynamic SAR /system/vendor path; /vendor/firmware is in sepolicy-legacy-um)
 /system/vendor/firmware(/.*)?                                                                           u:object_r:vendor_firmware_file:s0
 
+# GateKeeper
+/(vendor|system/vendor)/bin/hw/android\.hardware\.gatekeeper-service-qti                                u:object_r:hal_gatekeeper_qti_exec:s0
+
 # GNSS & RMTFS (QRTR services)
 /(vendor|system/vendor)/bin/hw/android\.hardware\.gnss-service\.qrtr                                    u:object_r:hal_gnss_default_exec:s0
 /(vendor|system/vendor)/bin/rmtfs-qrtr                                                                  u:object_r:rmt_storage_exec:s0

@@ -1,0 +1,47 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+// Self-contained QTI GateKeeper AIDL V1 TEE HAL service merging the reconstructed
+// QSEE GateKeeper TA client and libqseecom_static directly into the binderized
+// AIDL IGatekeeper/default service binary (no gatekeeper.msm8952.so or dlopen).
+
+cc_binary {
+    name: "android.hardware.gatekeeper-service-qti",
+    relative_install_path: "hw",
+    vendor: true,
+    init_rc: ["android.hardware.gatekeeper-service-qti.rc"],
+    vintf_fragments: ["android.hardware.gatekeeper-service-qti.xml"],
+
+    srcs: [
+        "QtiGatekeeper.cpp",
+        "gatekeeper_qseecom.cpp",
+        "gatekeeper_qti.cpp",
+        "service.cpp",
+    ],
+
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fvisibility=hidden",
+        "-Wno-deprecated-declarations",
+    ],
+
+    header_libs: [
+        "libhardware_headers",
+    ],
+
+    static_libs: [
+        "libqseecom_static",
+    ],
+
+    shared_libs: [
+        "android.hardware.gatekeeper-V1-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "liblog",
+    ],
+}
