@@ -97,6 +97,8 @@ constexpr uint32_t kQmiLocPredictedOrbitsFormatXtra = 0;
 constexpr uint32_t kQmiLocXtraVersionCheckDisabled = 0;
 constexpr uint32_t kQmiLocMaxPredictedOrbitsPartLen = 1024;
 constexpr auto kPredictedOrbitsPartAckTimeout = std::chrono::milliseconds(5000);
+// Sanity floor (2023-11-14 UTC) so unsynced 1970 RTC is never injected into MPSS.
+constexpr int64_t kMinValidUtcMillis = 1700000000000LL;
 
 // QMI_LOC intermediate report state (QmiLocIntermediateReportState)
 constexpr uint32_t kQmiLocIntermediateReportEnable = 1;
@@ -664,6 +666,12 @@ bool QrtrLocClient::injectPredictedOrbitsData(const std::vector<uint8_t>& data) 
     if (totalPartsSz == 0 || totalPartsSz > std::numeric_limits<uint16_t>::max()) {
         ALOGE("Predicted orbits part count out of range: %zu", totalPartsSz);
         return false;
+    }
+
+    // Ensure MPSS has valid UTC time before validating the injected XTRA3 epoch.
+    const int64_t nowUtcMs = currentUtcMillis();
+    if (nowUtcMs >= kMinValidUtcMillis) {
+        injectUtcTime(nowUtcMs, 1000U);
     }
 
     const uint32_t totalSize = static_cast<uint32_t>(data.size());
