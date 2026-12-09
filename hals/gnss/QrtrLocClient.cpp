@@ -72,6 +72,7 @@ constexpr uint16_t kQmiLocInjectUtcTimeReq = 0x0038;
 constexpr uint16_t kQmiLocInjectPositionReq = 0x0039;
 constexpr uint16_t kQmiLocDeleteAssistanceDataReq = 0x0044;
 constexpr uint16_t kQmiLocSetOperationModeReq = 0x004A;
+constexpr uint16_t kQmiLocSetXtraVersionCheckReq = 0x0085;
 
 // QMI_LOC event registration bitmask (QmiLocEventRegistrationFlag)
 constexpr uint64_t kQmiLocEventMaskPositionReport = 1ULL << 0;
@@ -93,6 +94,7 @@ constexpr uint32_t kQmiLocAccuracyHigh = 3;
 
 // QMI_LOC predicted orbits (XTRA) constants (libqmi qmi-service-loc.json)
 constexpr uint32_t kQmiLocPredictedOrbitsFormatXtra = 0;
+constexpr uint32_t kQmiLocXtraVersionCheckDisabled = 0;
 constexpr uint32_t kQmiLocMaxPredictedOrbitsPartLen = 1024;
 constexpr auto kPredictedOrbitsPartAckTimeout = std::chrono::milliseconds(5000);
 
@@ -411,6 +413,11 @@ void QrtrLocClient::handleControlPacket(const uint8_t* buf, size_t len) {
                   pkt.server.service, pkt.server.instance, pkt.server.node, pkt.server.port);
 
             sendRegisterEvents();
+            {
+                std::vector<uint8_t> vcTlvs;
+                appendTlv(vcTlvs, 0x01, kQmiLocXtraVersionCheckDisabled);
+                sendQmiRequest(kQmiLocSetXtraVersionCheckReq, vcTlvs);
+            }
             sendGetPredictedOrbitsSource();
 
             std::lock_guard<std::mutex> stateLock(mStateMutex);
