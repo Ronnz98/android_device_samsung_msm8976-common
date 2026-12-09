@@ -45,6 +45,11 @@ on boot
 on charger
     setprop sys.usb.config mtp
 
+# Clear ffs.ready when adbd restarts itself (e.g. adb root/unroot) so UDC bind
+# waits for the new adbd instance to finish writing descriptors to ep0.
+on property:init.svc.adbd=restarting
+    setprop sys.usb.ffs.ready 0
+
 on property:sys.usb.config=none && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/UDC "none"
     stop adbd
