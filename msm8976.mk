@@ -166,14 +166,12 @@ PRODUCT_PROPERTY_OVERRIDES += \
 PRODUCT_PACKAGES += \
     fs_config_files
 
-# Fingerprint
+# Fingerprint HAL
 PRODUCT_PACKAGES += \
-    android.hardware.biometrics.fingerprint-service.samsung
+    android.hardware.biometrics.fingerprint-service-qti
 
 PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.fingerprint.type=home \
-    ro.vendor.fingerprint.uses_percentage_samples=true \
-    ro.vendor.fingerprint.cancel_on_enroll_completion=true \
     ro.vendor.fingerprint.max_enrollments=4
 
 # Gatekeeper HAL

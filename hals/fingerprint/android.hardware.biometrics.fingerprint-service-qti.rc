@@ -1,0 +1,5 @@
+service vendor.fingerprint-qti /vendor/bin/hw/android.hardware.biometrics.fingerprint-service-qti
+    interface aidl android.hardware.biometrics.fingerprint.IFingerprint/default
+    class hal
+    user system
+    group system drmrpc input

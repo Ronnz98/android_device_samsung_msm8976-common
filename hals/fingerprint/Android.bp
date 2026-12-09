@@ -1,0 +1,53 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+// Self-contained QTI Fingerprint AIDL V5 HAL service merging the reconstructed
+// QSEE securefp/authhat/keymaster TA client, /dev/vfsspi sensor driver client,
+// and libqseecom_static directly into the binderized IFingerprint/default
+// service binary (zero proprietary fingerprint .so blobs, zero /dev/ion).
+
+cc_binary {
+    name: "android.hardware.biometrics.fingerprint-service-qti",
+    relative_install_path: "hw",
+    vendor: true,
+    init_rc: ["android.hardware.biometrics.fingerprint-service-qti.rc"],
+    vintf_fragments: ["android.hardware.biometrics.fingerprint-service-qti.xml"],
+
+    srcs: [
+        "LockoutTracker.cpp",
+        "QtiFingerprint.cpp",
+        "QtiSession.cpp",
+        "bauth_engine.cpp",
+        "bauth_tz.cpp",
+        "service.cpp",
+        "template_store.cpp",
+        "vfsspi_sensor.cpp",
+    ],
+
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fvisibility=hidden",
+    ],
+
+    header_libs: [
+        "libhardware_headers",
+    ],
+
+    static_libs: [
+        "libqseecom_static",
+    ],
+
+    shared_libs: [
+        "android.hardware.biometrics.common-V4-ndk",
+        "android.hardware.biometrics.fingerprint-V5-ndk",
+        "android.hardware.keymaster-V4-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "liblog",
+    ],
+}

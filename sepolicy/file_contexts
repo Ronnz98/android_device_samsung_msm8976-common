@@ -27,6 +27,7 @@
 /data/vendor/biometrics(/.*)?                                                                           u:object_r:biometrics_data_file:s0
 /(vendor|system/vendor)/bin/hw/vendor\.samsung\.hardware\.biometrics\.fingerprint@2\.1-service\.samsung u:object_r:hal_fingerprint_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint-service\.samsung              u:object_r:hal_fingerprint_default_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint-service-qti                   u:object_r:hal_fingerprint_default_exec:s0
 
 # Firmware (non-dynamic SAR /system/vendor path; /vendor/firmware is in sepolicy-legacy-um)
 /system/vendor/firmware(/.*)?                                                                           u:object_r:vendor_firmware_file:s0
