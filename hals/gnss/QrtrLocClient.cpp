@@ -419,6 +419,9 @@ void QrtrLocClient::handleControlPacket(const uint8_t* buf, size_t len) {
                 sendQmiRequest(kQmiLocSetXtraVersionCheckReq, vcTlvs);
             }
             sendGetPredictedOrbitsSource();
+            if (mCallbacks.onRequestTime) {
+                mCallbacks.onRequestTime();
+            }
 
             std::lock_guard<std::mutex> stateLock(mStateMutex);
             if (mTrackingDesired) {

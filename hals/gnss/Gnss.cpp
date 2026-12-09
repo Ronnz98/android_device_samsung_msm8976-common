@@ -134,6 +134,7 @@ ScopedAStatus Gnss::start() {
     ALOGI("start (minIntervalMs=%u)", mMinIntervalMs.load());
     mIsActive = true;
     handleEngineState(IGnssCallback::GnssStatusValue::SESSION_BEGIN);
+    handleRequestTime();
     if (mLocClient) {
         mLocClient->startSession(mRecurrence.load(), mMinIntervalMs.load());
     }
