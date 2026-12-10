@@ -1,2 +1,11 @@
+# Existing sysfs_camera rules
 allow hal_camera_default sysfs_camera:dir search;
 allow hal_camera_default sysfs_camera:file rw_file_perms;
+
+# Access to camera device nodes (/dev/video*, /dev/media*, /dev/v4l-subdev*)
+allow hal_camera_default video_device:chr_file rw_file_perms;
+
+# Communication with the Qualcomm camera daemon (mm-qcamerad)
+allow hal_camera_default camera_socket:dir w_dir_perms;
+allow hal_camera_default camera_socket:sock_file { create unlink write };
+unix_socket_connect(hal_camera_default, camera, mm-qcamerad)
