@@ -1,5 +1,5 @@
 allow rild proc_net:file w_file_perms;
-allow rild vendor_rild_libpath_prop:file read;
+get_prop(rild, vendor_rild_libpath_prop)
 
 r_dir_file(rild, app_efs_file)
 allow rild efs_file:dir r_dir_perms;
