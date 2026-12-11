@@ -7,4 +7,7 @@
     <!-- Cap shade blur radius to 17dp (34px @ 320dpi) so KawaseDualFilterV2 uses
          2 down/up passes (5 total) instead of 3 (7 total) on Adreno 510 -->
     <dimen name="max_shade_window_blur_radius">17dp</dimen>
+
+    <!-- Physical home button fingerprint sensor centered below the bottom edge (1536x2048) -->
+    <dimen name="physical_fingerprint_sensor_center_screen_location_y">2048px</dimen>
 </resources>
