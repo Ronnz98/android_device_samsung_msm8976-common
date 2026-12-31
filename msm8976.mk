@@ -283,7 +283,7 @@ PRODUCT_PACKAGES += \
 
 # Vibrator
 PRODUCT_PACKAGES += \
-    android.hardware.vibrator-service.legacy
+    android.hardware.vibrator-service.samsung
 
 # VNDK
 # Patch/hexedit DRM to look for older version of libprotobuf-cpp-lite.so
