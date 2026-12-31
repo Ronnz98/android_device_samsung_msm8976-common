@@ -281,6 +281,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.usb@1.0-service.basic
 
+# Vibrator
+PRODUCT_PACKAGES += \
+    android.hardware.vibrator-service.legacy
+
 # VNDK
 # Patch/hexedit DRM to look for older version of libprotobuf-cpp-lite.so
 PRODUCT_COPY_FILES += \
